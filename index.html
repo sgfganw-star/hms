@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>بروفة | Brova — متجر الملابس التفاعلي بنظام المحاكاة</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell room-theme-lobby">
+    <!-- Top Floating HUD -->
+    <header class="hud-header" role="banner">
+      <button class="brand-mark" data-nav="lobby" aria-label="العودة للبوابة الرئيسية">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 36 36" fill="none">
+            <path d="M18 6c-2.2 0-3.8 1.5-3.8 3.4 0 1.4.8 2.4 2 2.9v2.1L5.8 21.8c-1.4 1-.7 3.2 1 3.2h22.4c1.7 0 2.4-2.2 1-3.2L19.8 14.4v-1.2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M12.5 29h11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong id="brandNameEl">بروفة</strong>
+          <small id="brandSubEl">BROVA ATELIER</small>
+        </span>
+      </button>
+
+      <nav class="room-tabs" aria-label="أقسام المتجر">
+        <button class="room-tab active" data-nav="lobby">
+          <span class="tab-dot"></span>
+          البوابة
+        </button>
+        <button class="room-tab" data-nav="men">
+          <span class="tab-dot"></span>
+          الرجالي
+        </button>
+        <button class="room-tab" data-nav="women">
+          <span class="tab-dot"></span>
+          الحريمي
+        </button>
+        <button class="room-tab" data-nav="kids">
+          <span class="tab-dot"></span>
+          الأطفالي
+        </button>
+        <button class="room-tab tab-accent" data-nav="fitting">
+          <span class="tab-dot"></span>
+          غرفة البروفة
+          <span class="badge-pill" id="rackCountBadge">0</span>
+        </button>
+      </nav>
+
+      <div class="hud-actions">
+        <a class="icon-btn" href="admin.html" title="لوحة القالب ورفع المنتجات" aria-label="لوحة القالب ورفع المنتجات">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+        </a>
+        <button class="icon-btn" id="soundToggleBtn" title="تشغيل/كتم المؤثرات الصوتية" aria-label="تشغيل أو كتم الصوت">
+          <svg id="soundIconOn" viewBox="0 0 24 24" fill="none">
+            <path d="M11 5L6 9H3v6h3l5 4V5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <svg id="soundIconOff" class="hidden" viewBox="0 0 24 24" fill="none">
+            <path d="M11 5L6 9H3v6h3l5 4V5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <button class="bag-btn" id="openBagBtn" aria-label="فتح سلة المشتريات">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M5 8h14l1 12H4L5 8z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M9 8V6a3 3 0 0 1 6 0v2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <span>السلة</span>
+          <span class="badge-pill bag-badge" id="bagCountBadge">0</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Full-Viewport Interactive Simulation Stage -->
+    <main class="stage-viewport" id="stageViewport">
+      <div class="room-transition-overlay" id="transitionOverlay" aria-hidden="true"></div>
+
+      <!-- ROOM: LOBBY -->
+      <section class="room-view active" id="room-lobby" aria-label="البوابة الرئيسية للمتجر">
+        <div class="parallax-scene" data-parallax-scene>
+          <div class="scene-layer scene-back-wall lobby-wall" data-depth="0.18">
+            <div class="ceiling-beams"></div>
+            <div class="spotlight spot-left"></div>
+            <div class="spotlight spot-center"></div>
+            <div class="spotlight spot-right"></div>
+            <div class="ambient-particles" aria-hidden="true"></div>
+          </div>
+
+          <div class="scene-layer scene-mid" data-depth="0.38">
+            <div class="lobby-hero">
+              <div class="hero-kicker">تجربة تسوق حية • محاكاة كاملة داخل الأتيليه</div>
+              <h1 id="lobbyHeroTitle">ادخل المتجر، اختار بإيدك،<br />وجرّب اللبس على صورتك لايف</h1>
+              <p id="lobbyHeroDesc">اتمشّى بين قاعات الرجالي والحريمي والأطفالي، اسحب القطع لغرفة البروفة، وارفع صورتك علشان تشوف إطلالتك في المرايا قبل ما تشتري.</p>
+            </div>
+
+            <div class="lobby-portals">
+              <button class="portal-arch portal-men" data-nav="men">
+                <div class="arch-inner">
+                  <div class="arch-glow"></div>
+                  <div class="arch-mini-rack" id="portalPreviewMen"></div>
+                  <div class="arch-caption">
+                    <span class="arch-eyebrow">القاعة 01</span>
+                    <strong>قسم الرجالي</strong>
+                    <small>بليزر، جواكت، هوديز وكاجوال</small>
+                    <span class="arch-enter">ادخل القاعة ←</span>
+                  </div>
+                </div>
+              </button>
+
+              <button class="portal-arch portal-women" data-nav="women">
+                <div class="arch-inner">
+                  <div class="arch-glow"></div>
+                  <div class="arch-mini-rack" id="portalPreviewWomen"></div>
+                  <div class="arch-caption">
+                    <span class="arch-eyebrow">القاعة 02</span>
+                    <strong>قسم الحريمي</strong>
+                    <small>فساتين، ترنش، بلوزات وعبايات</small>
+                    <span class="arch-enter">ادخل القاعة ←</span>
+                  </div>
+                </div>
+              </button>
+
+              <button class="portal-arch portal-kids" data-nav="kids">
+                <div class="arch-inner">
+                  <div class="arch-glow"></div>
+                  <div class="arch-mini-rack" id="portalPreviewKids"></div>
+                  <div class="arch-caption">
+                    <span class="arch-eyebrow">القاعة 03</span>
+                    <strong>قسم الأطفالي</strong>
+                    <small>أطقم مريحة، هوديز وفساتين</small>
+                    <span class="arch-enter">ادخل القاعة ←</span>
+                  </div>
+                </div>
+              </button>
+
+              <button class="portal-arch portal-fitting" data-nav="fitting">
+                <div class="arch-inner">
+                  <div class="arch-glow"></div>
+                  <div class="mirror-portal-graphic" aria-hidden="true">
+                    <div class="mirror-portal-frame">
+                      <span class="mirror-spark">✦</span>
+                      <span class="mirror-silhouette"></span>
+                      <span class="mirror-cta-tag">ارفع صورتك وجرّب</span>
+                    </div>
+                  </div>
+                  <div class="arch-caption">
+                    <span class="arch-eyebrow">الاستوديو التفاعلي</span>
+                    <strong>غرفة البروفة</strong>
+                    <small>مرايا لايف + كاميرا + تحميل الإطلالة</small>
+                    <span class="arch-enter">افتح المرايا ←</span>
+                  </div>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <div class="scene-layer scene-floor lobby-floor" data-depth="0.58">
+            <div class="floor-grid"></div>
+            <div class="floor-reflection"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ROOM: SHOWROOM (Dynamic Men / Women / Kids) -->
+      <section class="room-view" id="room-showroom" aria-label="قاعة عرض الملابس">
+        <div class="parallax-scene" data-parallax-scene>
+          <div class="scene-layer scene-back-wall showroom-wall" data-depth="0.16">
+            <div class="showroom-track-lights">
+              <span></span><span></span><span></span><span></span>
+            </div>
+            <div class="wall-panels"></div>
+          </div>
+
+          <div class="scene-layer showroom-content" data-depth="0.28">
+            <div class="showroom-header-bar">
+              <div>
+                <div class="showroom-kicker" id="showroomKicker">القاعة 01 • أتيليه</div>
+                <h2 id="showroomTitle">قسم الرجالي</h2>
+                <p id="showroomSubtitle">حرّك الماوس وتفحّص القطع، اضغط على أي شماعة علشان تختار اللون والمقاس أو تاخدها غرفة البروفة.</p>
+              </div>
+              <div class="showroom-filters" id="showroomFilters" role="tablist" aria-label="تصفية القطع"></div>
+            </div>
+
+            <!-- Interactive Clothing Rack Wall -->
+            <div class="boutique-rack-stage">
+              <div class="brass-rail">
+                <span class="rail-mount left"></span>
+                <span class="rail-mount right"></span>
+              </div>
+              <div class="rack-items-row" id="rackItemsRow"></div>
+            </div>
+
+            <!-- Lower Boutique Shelf / Quick Actions -->
+            <div class="showroom-bottom-dock">
+              <div class="dock-nav-links">
+                <button class="ghost-pill" data-nav="lobby">← ارجع للبوابة</button>
+                <span class="dock-hint" id="dockHint">💡 اضغط على أي قطعة لتجربتها أو اسحبها لأسفل لغرفة البروفة</span>
+              </div>
+              <button class="primary-pill fitting-drop-zone" id="fittingDropZone" data-nav="fitting">
+                <span class="drop-icon">🪞</span>
+                <span>غرفة البروفة (<strong id="dropZoneCount">0</strong>)</span>
+                <span class="drop-arrow">جرّب على صورتك ←</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="scene-layer scene-floor showroom-floor" data-depth="0.5">
+            <div class="floor-grid"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ROOM: FITTING ROOM (VIRTUAL TRY-ON STUDIO) -->
+      <section class="room-view" id="room-fitting" aria-label="غرفة البروفة والتجربة الافتراضية">
+        <div class="fitting-studio">
+          <!-- Left Sidebar: Clothes Rack brought into Fitting Room -->
+          <aside class="studio-panel studio-rack-panel">
+            <div class="panel-head">
+              <div>
+                <h3>القطع في البروفة</h3>
+                <p>اضغط على أي قطعة علشان تلبسها فوق صورتك</p>
+              </div>
+              <button class="tiny-btn" id="openCatalogQuickBtn">+ أضف قطع</button>
+            </div>
+
+            <div class="studio-rack-list" id="studioRackList"></div>
+
+            <div class="panel-divider"></div>
+            <div class="quick-browse-row">
+              <button class="mini-nav-btn" data-nav="men">رجالي</button>
+              <button class="mini-nav-btn" data-nav="women">حريمي</button>
+              <button class="mini-nav-btn" data-nav="kids">أطفالي</button>
+            </div>
+          </aside>
+
+          <!-- Center Stage: Illuminated Fitting Mirror -->
+          <div class="mirror-center-column">
+            <div class="mirror-top-toolbar">
+              <div class="photo-source-group">
+                <label class="tool-btn tool-primary" for="photoUploadInput">
+                  <svg viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  ارفع صورتك
+                </label>
+                <input id="photoUploadInput" type="file" accept="image/*" hidden />
+
+                <button class="tool-btn" id="openCameraBtn">
+                  <svg viewBox="0 0 24 24" fill="none"><path d="M4 8h3l2-2h6l2 2h3v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V8z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="3" stroke="currentColor" stroke-width="1.8"/></svg>
+                  كاميرا لايف
+                </button>
+
+                <div class="avatar-switcher" aria-label="اختر موديل للتجربة الفورية">
+                  <button class="avatar-chip active" data-avatar="man">موديل رجالي</button>
+                  <button class="avatar-chip" data-avatar="woman">موديل حريمي</button>
+                  <button class="avatar-chip" data-avatar="kid">موديل أطفالي</button>
+                </div>
+              </div>
+
+              <div class="lighting-group" aria-label="إضاءة المرايا">
+                <button class="light-chip active" data-light="studio" title="إضاءة أستوديو">أستوديو</button>
+                <button class="light-chip" data-light="warm" title="إضاءة دافئة">دافئة</button>
+                <button class="light-chip" data-light="day" title="إضاءة نهارية">نهاري</button>
+                <button class="light-chip" data-light="cinema" title="إضاءة سينمائية">سينما</button>
+              </div>
+            </div>
+
+            <div class="mirror-frame light-studio" id="mirrorFrame">
+              <div class="mirror-bulbs top"></div>
+              <div class="mirror-bulbs bottom"></div>
+
+              <div class="mirror-canvas-area" id="mirrorCanvasArea">
+                <!-- Base Photo / Avatar -->
+                <img id="mirrorUserPhoto" class="mirror-base-photo" alt="صورة المستخدم داخل غرفة البروفة" />
+
+                <!-- Before / After Wipe Overlay -->
+                <div class="before-after-layer hidden" id="beforeAfterLayer">
+                  <img id="mirrorBeforePhoto" class="mirror-base-photo" alt="قبل التجربة" />
+                  <span class="ba-label ba-before">قبل</span>
+                </div>
+                <span class="ba-label ba-after hidden" id="baAfterLabel">بعد</span>
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  value="50"
+                  id="beforeAfterSlider"
+                  class="ba-slider hidden"
+                  aria-label="مقارنة قبل وبعد"
+                />
+
+                <!-- Interactive Garment Overlays Container -->
+                <div class="mirror-garments-layer" id="mirrorGarmentsLayer"></div>
+
+                <!-- Drop Prompt Overlay when dragging file -->
+                <div class="mirror-drop-overlay" id="mirrorDropOverlay">
+                  <span>سيب صورتك هنا علشان تبدأ القياس فورًا</span>
+                </div>
+
+                <!-- Subtle Mirror Gloss -->
+                <div class="mirror-gloss" aria-hidden="true"></div>
+
+                <!-- Empty hint pill -->
+                <div class="mirror-status-hint" id="mirrorStatusHint">
+                  ارفع صورتك أو اختار قطعة من اليمين واسحبها على جسمك ✨
+                </div>
+              </div>
+            </div>
+
+            <div class="mirror-bottom-bar">
+              <div class="bottom-left-actions">
+                <button class="tool-btn" id="compareToggleBtn">مقارنة قبل/بعد</button>
+                <button class="tool-btn" id="clearMirrorBtn">تفريغ المرايا</button>
+              </div>
+              <div class="bottom-right-actions">
+                <button class="tool-btn" id="addOutfitToBagBtn">أضف الطقم للسلة</button>
+                <button class="tool-btn tool-gold" id="downloadLookBtn">
+                  <svg viewBox="0 0 24 24" fill="none"><path d="M12 4v12m0 0l-4-4m4 4l4-4M4 18v1a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  حمّل صورتك بالإطلالة
+                </button>
+              </div>
+            </div>
+
+            <p class="tryon-honesty-note">
+              ملاحظة تقنية: المعاينة الحالية تشتغل فورًا جوه المتصفح (تركيب وتعديل يدوي باللمس أو الماوس بدون رفع صورك لأي سيرفر)، ويمكن ربطها لاحقًا بنموذج ذكاء اصطناعي (AI Try-On) لتطابق ثنيات القماش تلقائيًا.
+            </p>
+          </div>
+
+          <!-- Right Sidebar: Selected Layer Controls -->
+          <aside class="studio-panel studio-controls-panel">
+            <div class="panel-head">
+              <div>
+                <h3>تظبيط القطعة</h3>
+                <p id="selectedLayerLabel">اختار قطعة فوق المرايا لتعديلها</p>
+              </div>
+            </div>
+
+            <div id="layerControlsEmpty" class="controls-empty">
+              <div class="empty-icon">🧥</div>
+              <p>مفيش قطعة محددة حاليًا.<br />اضغط على أي قطعة من الرف أو فوق المرايا علشان تضبط مقاسها ومكانها ولونها.</p>
+            </div>
+
+            <div id="layerControlsBody" class="controls-body hidden">
+              <div class="control-block">
+                <label>لون القطعة</label>
+                <div class="swatch-row" id="layerSwatches"></div>
+              </div>
+
+              <div class="control-block">
+                <label>المقاس المختار</label>
+                <div class="size-row" id="layerSizes"></div>
+              </div>
+
+              <div class="control-block">
+                <div class="slider-head">
+                  <label for="scaleSlider">الحجم</label>
+                  <span id="scaleVal">100%</span>
+                </div>
+                <input id="scaleSlider" type="range" min="35" max="200" value="100" />
+              </div>
+
+              <div class="control-block">
+                <div class="slider-head">
+                  <label for="rotateSlider">الدوران</label>
+                  <span id="rotateVal">0°</span>
+                </div>
+                <input id="rotateSlider" type="range" min="-45" max="45" value="0" />
+              </div>
+
+              <div class="control-block">
+                <div class="slider-head">
+                  <label for="opacitySlider">الشفافية / الدمج</label>
+                  <span id="opacityVal">100%</span>
+                </div>
+                <input id="opacitySlider" type="range" min="45" max="100" value="100" />
+              </div>
+
+              <div class="control-actions-grid">
+                <button class="tiny-btn" id="flipLayerBtn">اقلب أفقياً</button>
+                <button class="tiny-btn" id="bringFrontBtn">قدّم للأمام</button>
+                <button class="tiny-btn" id="sendBackBtn">رجّع للخلف</button>
+                <button class="tiny-btn" id="centerLayerBtn">وسّط القطعة</button>
+              </div>
+
+              <div class="control-footer-btns">
+                <button class="primary-full-btn" id="addSelectedLayerToBagBtn">أضف القطعة للسلة</button>
+                <button class="danger-ghost-btn" id="removeLayerBtn">شيلها من المرايا</button>
+              </div>
+            </div>
+
+            <div class="panel-divider"></div>
+            <div class="active-layers-mini">
+              <h4>الطبقات الحالية فوق الصورة</h4>
+              <div id="activeLayersList" class="active-layers-list"></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+    </main>
+
+    <!-- Interactive Corner Mini-Map Floorplan -->
+    <aside class="floor-minimap" id="floorMinimap" aria-label="خريطة المتجر المصغرة">
+      <div class="minimap-title">خريطة الأتيليه</div>
+      <div class="minimap-grid">
+        <button class="map-node" data-nav="men" title="قسم الرجالي">رجالي</button>
+        <button class="map-node map-center" data-nav="lobby" title="البوابة الرئيسية">البوابة</button>
+        <button class="map-node" data-nav="women" title="قسم الحريمي">حريمي</button>
+        <button class="map-node map-kids" data-nav="kids" title="قسم الأطفالي">أطفالي</button>
+        <button class="map-node map-fitting" data-nav="fitting" title="غرفة البروفة">البروفة</button>
+      </div>
+    </aside>
+
+    <!-- Garment Inspection Modal -->
+    <div class="modal-backdrop hidden" id="productModal" role="dialog" aria-modal="true" aria-labelledby="modalProductTitle">
+      <div class="modal-card">
+        <button class="modal-close" id="closeProductModal" aria-label="إغلاق">×</button>
+        <div class="modal-grid">
+          <div class="modal-visual">
+            <div class="modal-spotlight"></div>
+            <div id="modalGarmentPreview" class="modal-garment-preview"></div>
+          </div>
+          <div class="modal-info">
+            <span class="modal-dept-tag" id="modalDeptTag">قسم الرجالي</span>
+            <h3 id="modalProductTitle">اسم القطعة</h3>
+            <p class="modal-price" id="modalProductPrice">0 ج.م</p>
+            <p class="modal-desc" id="modalProductDesc"></p>
+
+            <div class="control-block">
+              <label>اختار اللون</label>
+              <div class="swatch-row" id="modalSwatches"></div>
+            </div>
+
+            <div class="control-block">
+              <label>اختار المقاس</label>
+              <div class="size-row" id="modalSizes"></div>
+            </div>
+
+            <div class="modal-meta" id="modalMeta"></div>
+
+            <div class="modal-actions">
+              <button class="primary-full-btn" id="modalTryNowBtn">🪞 خدها غرفة البروفة وجرّبها</button>
+              <button class="secondary-full-btn" id="modalAddBagBtn">أضف لسلة المشتريات</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Catalog Picker Modal inside Fitting Room -->
+    <div class="modal-backdrop hidden" id="quickCatalogModal" role="dialog" aria-modal="true">
+      <div class="modal-card modal-wide">
+        <button class="modal-close" id="closeQuickCatalogModal" aria-label="إغلاق">×</button>
+        <div class="quick-catalog-head">
+          <h3>اختار قطع إضافية لغرفة البروفة</h3>
+          <div class="quick-dept-tabs" id="quickDeptTabs">
+            <button class="filter-chip active" data-qdept="all">الكل</button>
+            <button class="filter-chip" data-qdept="men">رجالي</button>
+            <button class="filter-chip" data-qdept="women">حريمي</button>
+            <button class="filter-chip" data-qdept="kids">أطفالي</button>
+          </div>
+        </div>
+        <div class="quick-catalog-grid" id="quickCatalogGrid"></div>
+      </div>
+    </div>
+
+    <!-- Live Webcam Capture Modal -->
+    <div class="modal-backdrop hidden" id="cameraModal" role="dialog" aria-modal="true">
+      <div class="modal-card modal-camera">
+        <button class="modal-close" id="closeCameraModal" aria-label="إغلاق الكاميرا">×</button>
+        <h3>التقط صورتك لايف للمرايا</h3>
+        <p class="camera-sub">اقف بوضوح قدام الكاميرا بإضاءة كويسة علشان تجرب اللبس بأدق شكل.</p>
+        <div class="camera-preview-box">
+          <video id="cameraVideo" autoplay playsinline muted></video>
+          <div class="camera-guide-frame" aria-hidden="true"></div>
+          <div class="camera-error hidden" id="cameraError"></div>
+        </div>
+        <div class="camera-actions">
+          <button class="primary-full-btn" id="captureCameraBtn">📸 التقط الصورة وابدأ البروفة</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Shopping Bag Drawer -->
+    <div class="drawer-backdrop hidden" id="bagBackdrop"></div>
+    <aside class="bag-drawer hidden" id="bagDrawer" aria-label="سلة المشتريات">
+      <div class="bag-head">
+        <div>
+          <h3>سلة المشتريات</h3>
+          <p id="bagSubtext">0 قطع مختارة</p>
+        </div>
+        <button class="modal-close" id="closeBagBtn" aria-label="إغلاق السلة">×</button>
+      </div>
+
+      <div class="shipping-meter">
+        <p id="shippingMeterText">ضيف قطع بقيمة 1,500 ج.م علشان الشحن يبقى مجاني</p>
+        <div class="meter-track"><div class="meter-fill" id="shippingMeterFill"></div></div>
+      </div>
+
+      <div class="bag-items-list" id="bagItemsList"></div>
+
+      <div class="bag-checkout-area" id="bagCheckoutArea">
+        <div class="bag-totals">
+          <div><span>المجموع الفرعي</span><strong id="bagSubtotal">0 ج.م</strong></div>
+          <div><span>الشحن</span><strong id="bagShipping">60 ج.م</strong></div>
+          <div class="total-row"><span>الإجمالي</span><strong id="bagTotal">0 ج.م</strong></div>
+        </div>
+
+        <button class="primary-full-btn" id="proceedCheckoutBtn">كمّل طلب الشراء (تجريبي)</button>
+      </div>
+
+      <!-- Simulated Checkout Form inside Drawer -->
+      <form class="checkout-form hidden" id="checkoutForm">
+        <h4>بيانات التوصيل (طلب محاكاة)</h4>
+        <input type="text" id="custName" placeholder="الاسم بالكامل" required />
+        <input type="tel" id="custPhone" placeholder="رقم الموبايل (01xxxxxxxxx)" required />
+        <select id="custCity" required>
+          <option value="القاهرة">القاهرة</option>
+          <option value="الجيزة">الجيزة</option>
+          <option value="الإسكندرية">الإسكندرية</option>
+          <option value="المنصورة">المنصورة</option>
+          <option value="طنطا">طنطا</option>
+          <option value="أسيوط">أسيوط</option>
+          <option value="محافظة أخرى">محافظة أخرى</option>
+        </select>
+        <div class="pay-options">
+          <label><input type="radio" name="payMethod" value="الدفع عند الاستلام" checked /> الدفع عند الاستلام</label>
+          <label><input type="radio" name="payMethod" value="بطاقة بنكية (تجريبي)" /> بطاقة بنكية</label>
+        </div>
+        <div class="checkout-form-btns">
+          <button type="submit" class="primary-full-btn">تأكيد الطلب التجريبي</button>
+          <button type="button" class="secondary-full-btn" id="backToBagBtn">رجوع للسلة</button>
+        </div>
+      </form>
+
+      <!-- Order Receipt View -->
+      <div class="order-receipt hidden" id="orderReceipt">
+        <div class="receipt-check">✓</div>
+        <h4>تم تسجيل طلبك التجريبي بنجاح!</h4>
+        <p id="receiptOrderCode">رقم الطلب: #BRV-0000</p>
+        <p class="receipt-details" id="receiptDetails"></p>
+        <button class="primary-full-btn" id="finishReceiptBtn">كمّل جولة في المتجر</button>
+      </div>
+    </aside>
+
+    <!-- Toast Notifications -->
+    <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+  </div>
+
+  <script src="store-data.js"></script>
+  <script src="garments.js"></script>
+  <script src="audio.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

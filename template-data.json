@@ -1,0 +1,63 @@
+{
+  "settings": {
+    "storeName": "بروفة",
+    "storeSub": "BROVA ATELIER",
+    "heroTitle": "ادخل المتجر، اختار بإيدك،\nوجرّب اللبس على صورتك لايف",
+    "heroDesc": "اتمشّى بين قاعات الرجالي والحريمي والأطفالي، اسحب القطع لغرفة البروفة، وارفع صورتك علشان تشوف إطلالتك في المرايا قبل ما تشتري.",
+    "currency": "ج.م",
+    "accentColor": "#dab36c",
+    "shippingFee": 60,
+    "freeShippingThreshold": 1500,
+    "whatsapp": ""
+  },
+  "products": [
+    {
+      "id": "sample-men-01",
+      "dept": "men",
+      "category": "outer",
+      "type": "jacket",
+      "name": "مثال: جاكيت رجالي",
+      "price": 1250,
+      "fabric": "قطن معالج فاخر",
+      "fit": "Regular Fit",
+      "desc": "عدّل البيانات دي أو ارفع صورتك من لوحة القالب admin.html.",
+      "colors": [{ "name": "أسود", "hex": "#202226" }],
+      "sizes": ["M", "L", "XL"],
+      "tryOn": { "y": 38, "scale": 0.92, "zBase": 30 },
+      "imageDataURL": "",
+      "imageUrl": ""
+    },
+    {
+      "id": "sample-women-01",
+      "dept": "women",
+      "category": "dress",
+      "type": "dress",
+      "name": "مثال: فستان حريمي",
+      "price": 1490,
+      "fabric": "كريب حريري ناعم",
+      "fit": "A-Line Flared",
+      "desc": "تقدر تستبدل القطعة دي بأي صورة PNG مفرّغة وتظهر في المرايا فورًا.",
+      "colors": [{ "name": "برجاندي", "hex": "#6d2538" }],
+      "sizes": ["S", "M", "L"],
+      "tryOn": { "y": 50, "scale": 1.0, "zBase": 26 },
+      "imageDataURL": "",
+      "imageUrl": ""
+    },
+    {
+      "id": "sample-kids-01",
+      "dept": "kids",
+      "category": "top",
+      "type": "kids_hoodie",
+      "name": "مثال: هودي أطفالي",
+      "price": 490,
+      "fabric": "قطن مصري 100%",
+      "fit": "Comfy Fit",
+      "desc": "ارفع منتجات قسم الأطفال وحدد المقاسات بالعمر بسهولة.",
+      "colors": [{ "name": "سماوي", "hex": "#4d89b8" }],
+      "sizes": ["2-3Y", "4-5Y", "6-7Y"],
+      "tryOn": { "y": 40, "scale": 0.86, "zBase": 25 },
+      "imageDataURL": "",
+      "imageUrl": ""
+    }
+  ]
+}
