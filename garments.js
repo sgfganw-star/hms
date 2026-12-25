@@ -320,11 +320,221 @@ window.BrovaGarments = (function () {
     return body;
   }
 
+  function buildBackBody(type, uid, colors, includeHanger) {
+    const { light, dark, deep, strokeCol } = colors;
+    const f = `url(#fabric_${uid})`;
+    const fv = `url(#fabricV_${uid})`;
+    const yOff = includeHanger ? 0 : -22;
+    const lineAccent = isLightColor(colors.mid) ? "#7d8590" : "rgba(255,255,255,0.28)";
+
+    switch (type) {
+      case "blazer":
+        return `
+          <g transform="translate(0,${yOff})">
+            <path d="M62 52 L34 148 L56 154 L76 92 Z" fill="${f}" stroke="${strokeCol}" stroke-width="1.3"/>
+            <path d="M166 52 L194 148 L172 154 L152 92 Z" fill="${f}" stroke="${strokeCol}" stroke-width="1.3"/>
+            <path d="M74 44 Q114 34 154 44 L168 54 L164 178 C144 184, 126 184, 114 178 C102 184, 84 184, 64 178 L60 54 Z"
+                  fill="${f}" stroke="${strokeCol}" stroke-width="1.4"/>
+            <path d="M74 44 Q114 34 154 44 L168 54 L164 178 L64 178 L60 54 Z" fill="${fv}"/>
+            <!-- Back collar band -->
+            <path d="M88 38 Q114 29 140 38 L138 48 Q114 41 90 48 Z" fill="${dark}" stroke="${strokeCol}" stroke-width="1.1"/>
+            <!-- Tailored back center seam & princess seams -->
+            <path d="M114 46 L114 148" stroke="${deep}" stroke-width="1.5" opacity="0.65"/>
+            <path d="M88 52 Q94 114 84 176 M140 52 Q134 114 144 176" fill="none" stroke="${deep}" stroke-width="1.1" opacity="0.4"/>
+            <!-- Back center vent -->
+            <path d="M114 148 L114 180" stroke="${deep}" stroke-width="2.4"/>
+            <rect x="112" y="148" width="4" height="32" fill="${dark}" opacity="0.6"/>
+          </g>`;
+
+      case "jacket":
+        return `
+          <g transform="translate(0,${yOff})">
+            <path d="M60 54 L28 144 L51 151 L74 92 Z" fill="${f}" stroke="${strokeCol}" stroke-width="1.3"/>
+            <path d="M168 54 L200 144 L177 151 L154 92 Z" fill="${f}" stroke="${strokeCol}" stroke-width="1.3"/>
+            <path d="M76 46 L152 46 L168 56 L162 162 L66 162 L60 56 Z" fill="${f}" stroke="${strokeCol}" stroke-width="1.4"/>
+            <path d="M76 46 L152 46 L168 56 L162 162 L66 162 L60 56 Z" fill="${fv}"/>
+            <!-- Back stand collar -->
+            <path d="M88 36 Q114 28 140 36 L144 49 L84 49 Z" fill="${dark}" stroke="${strokeCol}" stroke-width="1.2"/>
+            <!-- Back shoulder yoke -->
+            <path d="M62 72 Q114 82 166 72" fill="none" stroke="${deep}" stroke-width="1.6" opacity="0.72"/>
+            <!-- Subtle vertical back seams & waist adjust tabs -->
+            <path d="M90 78 L86 154 M138 78 L142 154" stroke="${deep}" stroke-width="1.1" opacity="0.42"/>
+            <rect x="65" y="156" width="98" height="9" rx="3" fill="${dark}"/>
+            <path d="M28 144 L51 151 M200 144 L177 151" stroke="${deep}" stroke-width="6"/>
+            <rect x="68" y="142" width="16" height="7" rx="3" fill="${dark}" stroke="${strokeCol}" stroke-width="0.9"/>
+            <rect x="144" y="142" width="16" height="7" rx="3" fill="${dark}" stroke="${strokeCol}" stroke-width="0.9"/>
+          </g>`;
+
+      case "hoodie":
+      case "kids_hoodie":
+        return `
+          <g transform="translate(0,${yOff})">
+            <path d="M60 56 L26 148 L51 155 L74 96 Z" fill="${f}" stroke="${strokeCol}" stroke-width="1.3"/>
+            <path d="M168 56 L202 148 L177 155 L154 96 Z" fill="${f}" stroke="${strokeCol}" stroke-width="1.3"/>
+            <path d="M72 48 L156 48 L169 58 L163 168 L65 168 L59 58 Z" fill="${f}" stroke="${strokeCol}" stroke-width="1.4"/>
+            <path d="M72 48 L156 48 L169 58 L163 168 L65 168 L59 58 Z" fill="${fv}"/>
+            <!-- Draped hood lying flat over upper back -->
+            <path d="M84 44 C82 20, 146 20, 144 44 L148 80 C134 94, 94 94, 80 80 Z" fill="${dark}" stroke="${strokeCol}" stroke-width="1.3"/>
+            <path d="M114 26 L114 90" stroke="${deep}" stroke-width="1.3" opacity="0.5"/>
+            <path d="M88 72 Q114 84 140 72" fill="none" stroke="${lineAccent}" stroke-width="1.1" opacity="0.45"/>
+            <rect x="65" y="160" width="98" height="10" rx="3" fill="${dark}"/>
+            ${
+              type === "kids_hoodie"
+                ? `<circle cx="114" cy="126" r="14" fill="none" stroke="#f7d560" stroke-width="2.5" stroke-dasharray="4 3" opacity="0.8"/>`
+                : `<path d="M96 122 L132 122" stroke="${lineAccent}" stroke-width="1.8" stroke-linecap="round" opacity="0.45"/>`
+            }
+          </g>`;
+
+      case "kids_set":
+        return `
+          <g transform="translate(0,${yOff})">
+            <path d="M62 56 L30 144 L52 151 L75 94 Z" fill="${f}" stroke="${strokeCol}" stroke-width="1.3"/>
+            <path d="M166 56 L198 144 L176 151 L153 94 Z" fill="${f}" stroke="${strokeCol}" stroke-width="1.3"/>
+            <path d="M74 48 L154 48 L167 58 L161 160 L67 160 L61 58 Z" fill="${f}" stroke="${strokeCol}" stroke-width="1.4"/>
+            <rect x="64" y="88" width="100" height="12" fill="#f5f0e6" opacity="0.9"/>
+            <rect x="63" y="103" width="102" height="7" fill="#e6a947" opacity="0.92"/>
+            <path d="M92 48 Q114 40 136 48" fill="none" stroke="${dark}" stroke-width="5"/>
+            <rect x="67" y="153" width="94" height="9" rx="3" fill="${dark}"/>
+          </g>`;
+
+      case "shirt":
+      case "blouse":
+        return `
+          <g transform="translate(0,${yOff})">
+            <path d="M62 52 L32 146 L52 152 L75 92 Z" fill="${f}" stroke="${strokeCol}" stroke-width="1.2"/>
+            <path d="M166 52 L196 146 L176 152 L153 92 Z" fill="${f}" stroke="${strokeCol}" stroke-width="1.2"/>
+            <path d="M75 44 L153 44 L167 55 L161 172 C142 178, 86 178, 67 172 L61 55 Z"
+                  fill="${f}" stroke="${strokeCol}" stroke-width="1.3"/>
+            <path d="M75 44 L153 44 L167 55 L161 172 L67 172 L61 55 Z" fill="${fv}"/>
+            <!-- Back collar band -->
+            <path d="M90 38 Q114 31 138 38 L142 48 Q114 41 86 48 Z" fill="${light}" stroke="${strokeCol}" stroke-width="1"/>
+            <!-- Iconic back shoulder yoke seam -->
+            <path d="M62 68 Q114 74 166 68" fill="none" stroke="${deep}" stroke-width="1.6" opacity="0.65"/>
+            <!-- Center back box pleat / darts -->
+            <path d="M109 71 L109 168 M119 71 L119 168" stroke="${deep}" stroke-width="1" opacity="0.32"/>
+            <path d="M114 71 L114 96" stroke="${lineAccent}" stroke-width="1.4" opacity="0.5"/>
+            <!-- Subtle collar hanger loop -->
+            <path d="M110 72 Q114 79 118 72" fill="none" stroke="${dark}" stroke-width="1.8" opacity="0.65"/>
+          </g>`;
+
+      case "polo":
+      case "tshirt":
+        return `
+          <g transform="translate(0,${yOff})">
+            <path d="M63 52 L34 96 L56 108 L76 80 Z" fill="${f}" stroke="${strokeCol}" stroke-width="1.3"/>
+            <path d="M165 52 L194 96 L172 108 L152 80 Z" fill="${f}" stroke="${strokeCol}" stroke-width="1.3"/>
+            <path d="M74 46 L154 46 L166 56 L161 164 L67 164 L62 56 Z" fill="${f}" stroke="${strokeCol}" stroke-width="1.4"/>
+            <path d="M74 46 L154 46 L166 56 L161 164 L67 164 L62 56 Z" fill="${fv}"/>
+            ${
+              type === "polo"
+                ? `<path d="M88 38 Q114 31 140 38 L143 49 Q114 42 85 49 Z" fill="${dark}" stroke="${strokeCol}" stroke-width="1"/>`
+                : `<path d="M90 46 Q114 40 138 46" fill="none" stroke="${dark}" stroke-width="5"/>`
+            }
+            <path d="M76 58 Q114 63 152 58" fill="none" stroke="${lineAccent}" stroke-width="1.1" opacity="0.38"/>
+            <path d="M67 156 L161 156" stroke="${lineAccent}" stroke-width="1.2" opacity="0.45"/>
+          </g>`;
+
+      case "dress":
+      case "kids_dress":
+        return `
+          <g transform="translate(0,${yOff})">
+            <path d="M72 52 L48 92 L67 98 L82 74 Z" fill="${f}" stroke="${strokeCol}" stroke-width="1.1"/>
+            <path d="M156 52 L180 92 L161 98 L146 74 Z" fill="${f}" stroke="${strokeCol}" stroke-width="1.1"/>
+            <path d="M78 46 Q114 54 150 46 L158 56 L142 108 L186 244 C150 258, 78 258, 42 244 L86 108 L70 56 Z"
+                  fill="${f}" stroke="${strokeCol}" stroke-width="1.4"/>
+            <path d="M78 46 Q114 54 150 46 L142 108 L186 244 C150 258, 78 258, 42 244 L86 108 Z" fill="${fv}"/>
+            <!-- Invisible back zipper -->
+            <path d="M114 50 L114 148" stroke="${deep}" stroke-width="2" stroke-dasharray="3 2" opacity="0.72"/>
+            <circle cx="114" cy="54" r="2.6" fill="#d9c08a"/>
+            <!-- Back waist belt bow -->
+            <rect x="83" y="102" width="62" height="10" rx="4" fill="${type === "kids_dress" ? "#f4d786" : "#c9a66b"}" stroke="${deep}" stroke-width="0.9"/>
+            <path d="M114 107 L98 98 L101 114 Z M114 107 L130 98 L127 114 Z" fill="${type === "kids_dress" ? "#f9e39e" : "#dfc28c"}" stroke="${deep}" stroke-width="0.8"/>
+            <path d="M96 116 L74 246 M114 116 L114 252 M132 116 L154 246" stroke="${deep}" stroke-width="1.4" opacity="0.32"/>
+          </g>`;
+
+      case "trench":
+        return `
+          <g transform="translate(0,${yOff})">
+            <path d="M62 52 L32 152 L54 158 L76 96 Z" fill="${f}" stroke="${strokeCol}" stroke-width="1.3"/>
+            <path d="M166 52 L196 152 L174 158 L152 96 Z" fill="${f}" stroke="${strokeCol}" stroke-width="1.3"/>
+            <path d="M74 44 L154 44 L168 56 L176 238 C144 246, 84 246, 52 238 L60 56 Z"
+                  fill="${f}" stroke="${strokeCol}" stroke-width="1.4"/>
+            <path d="M74 44 L154 44 L176 238 L52 238 Z" fill="${fv}"/>
+            <!-- Back collar -->
+            <path d="M88 36 Q114 28 140 36 L144 48 L84 48 Z" fill="${dark}" stroke="${strokeCol}" stroke-width="1.1"/>
+            <!-- Iconic trench storm flap (back cape yoke) -->
+            <path d="M64 52 L164 52 L158 102 Q114 114 70 102 Z" fill="${light}" opacity="0.92" stroke="${strokeCol}" stroke-width="1.2"/>
+            <circle cx="114" cy="96" r="3" fill="#4f3723"/>
+            <!-- Waist belt + center vent -->
+            <rect x="64" y="136" width="100" height="10" rx="4" fill="${dark}" stroke="${strokeCol}" stroke-width="1"/>
+            <path d="M114 146 L114 241" stroke="${deep}" stroke-width="2.2" opacity="0.68"/>
+          </g>`;
+
+      case "abaya":
+        return `
+          <g transform="translate(0,${yOff})">
+            <path d="M62 50 L24 148 L52 162 L78 96 Z" fill="${f}" stroke="${strokeCol}" stroke-width="1.3"/>
+            <path d="M166 50 L204 148 L176 162 L150 96 Z" fill="${f}" stroke="${strokeCol}" stroke-width="1.3"/>
+            <path d="M74 42 L154 42 L170 54 L184 246 C140 256, 88 256, 44 246 L58 54 Z"
+                  fill="${f}" stroke="${strokeCol}" stroke-width="1.3"/>
+            <path d="M74 42 L154 42 L184 246 L44 246 Z" fill="${fv}"/>
+            <!-- Elegant vertical gold spine seam -->
+            <path d="M114 44 L114 252" stroke="#d4b374" stroke-width="2.4" opacity="0.85"/>
+            <path d="M26 148 L52 162 M202 148 L176 162" stroke="#d4b374" stroke-width="3" opacity="0.85"/>
+            <path d="M46 242 Q114 252 182 242" fill="none" stroke="#d4b374" stroke-width="2.4" opacity="0.72"/>
+          </g>`;
+
+      case "pants":
+        return `
+          <g transform="translate(0,${yOff + 10})">
+            <path d="M72 44 L156 44 L162 232 L124 232 L114 118 L104 232 L66 232 Z"
+                  fill="${f}" stroke="${strokeCol}" stroke-width="1.4"/>
+            <path d="M72 44 L156 44 L162 232 L124 232 L114 118 L104 232 L66 232 Z" fill="${fv}"/>
+            <!-- Waistband & belt loops -->
+            <rect x="72" y="42" width="84" height="14" rx="2" fill="${dark}" stroke="${strokeCol}" stroke-width="1"/>
+            ${[82, 114, 146].map((lx) => `<rect x="${lx - 2}" y="41" width="4" height="16" fill="${deep}"/>`).join("")}
+            <!-- Back rise seam & yoke -->
+            <path d="M114 56 L114 118" stroke="${deep}" stroke-width="1.7"/>
+            <path d="M72 68 Q114 78 156 68" fill="none" stroke="${deep}" stroke-width="1.3" opacity="0.55"/>
+            <!-- Two realistic back patch pockets -->
+            <path d="M80 80 L106 80 L106 108 L93 116 L80 108 Z" fill="${dark}" opacity="0.38" stroke="${strokeCol}" stroke-width="1.1"/>
+            <path d="M122 80 L148 80 L148 108 L135 116 L122 108 Z" fill="${dark}" opacity="0.38" stroke="${strokeCol}" stroke-width="1.1"/>
+          </g>`;
+
+      case "skirt":
+        return `
+          <g transform="translate(0,${yOff + 12})">
+            <path d="M78 46 L150 46 L186 226 C146 238, 82 238, 42 226 Z"
+                  fill="${f}" stroke="${strokeCol}" stroke-width="1.4"/>
+            <path d="M78 46 L150 46 L186 226 C146 238, 82 238, 42 226 Z" fill="${fv}"/>
+            <rect x="77" y="42" width="74" height="12" rx="3" fill="${dark}" stroke="${strokeCol}" stroke-width="1"/>
+            <path d="M114 44 L114 118" stroke="${deep}" stroke-width="2" stroke-dasharray="3 2" opacity="0.72"/>
+            ${[86, 98, 130, 142]
+              .map((tx, idx) => {
+                const bx = [58, 84, 144, 170][idx];
+                return `<path d="M${tx} 54 L${bx} 228" stroke="${deep}" stroke-width="1.5" opacity="0.38"/>`;
+              })
+              .join("")}
+          </g>`;
+
+      default:
+        return buildBody(type, uid, colors, includeHanger);
+    }
+  }
+
   function renderSVG(item, colorHex, opts = {}) {
-    const { includeHanger = true, uid = `${item.id}_${Math.floor(Math.random() * 1e6)}`, viewBox = "0 0 228 264" } = opts;
+    const {
+      includeHanger = true,
+      side = "front",
+      uid = `${item.id}_${side}_${Math.floor(Math.random() * 1e6)}`,
+      viewBox = "0 0 228 264"
+    } = opts;
     const baseHex = colorHex || item.colors[0].hex;
     const s = sharedDefs(uid, baseHex);
-    const body = buildBody(item.type, uid, s, includeHanger);
+    const body =
+      side === "back"
+        ? buildBackBody(item.type, uid, s, includeHanger)
+        : buildBody(item.type, uid, s, includeHanger);
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" class="garment-svg" role="img" aria-label="${item.name}">
       ${s.defs}
       <g filter="url(#garmentDrop_${uid})">
@@ -334,10 +544,11 @@ window.BrovaGarments = (function () {
     </svg>`;
   }
 
-  function getDataURL(item, colorHex) {
+  function getDataURL(item, colorHex, opts = {}) {
     const svg = renderSVG(item, colorHex, {
       includeHanger: false,
-      uid: `exp_${item.id}_${Date.now()}`,
+      side: opts.side || "front",
+      uid: `exp_${item.id}_${opts.side || "f"}_${Date.now()}`,
       viewBox: "0 0 228 264"
     });
     return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);

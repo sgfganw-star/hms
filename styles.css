@@ -190,6 +190,14 @@ a { text-decoration: none; }
 }
 .tour-stage.is-dragging { cursor: grabbing; }
 
+.tour-pano-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
 .tour-photo-img {
   position: absolute;
   inset: 0;
@@ -642,7 +650,14 @@ input[type="range"] { width: 100%; accent-color: var(--gold); }
 .modal-close { position: absolute; top: 14px; left: 14px; z-index: 30; width: 36px; height: 36px; border-radius: 50%; background: rgba(20,22,30,0.94); border: 1px solid rgba(255,255,255,0.28); color: #fff; font-size: 1.35rem; line-height: 1; }
 .modal-close:hover { background: var(--gold); color: #161411; }
 .modal-grid { display: grid; grid-template-columns: 1fr 1.15fr; gap: 24px; align-items: center; }
-.modal-visual { border-radius: 20px; background: radial-gradient(circle at 50% 35%, #2f333f, #181920); border: 1px solid rgba(255,255,255,0.09); padding: 24px; display: grid; place-items: center; min-height: 310px; }
+.modal-visual { border-radius: 20px; background: radial-gradient(circle at 50% 35%, #2f333f, #181920); border: 1px solid rgba(255,255,255,0.09); padding: 20px 20px 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-height: 330px; perspective: 900px; }
+.modal-flip-stage { cursor: pointer; display: grid; place-items: center; transform-style: preserve-3d; transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
+.modal-flip-stage.is-flipping { transform: rotateY(90deg) scale(0.95); }
+.view-side-toggle { display: inline-flex; align-items: center; gap: 5px; padding: 4px; border-radius: 999px; background: rgba(12,14,20,0.72); border: 1px solid rgba(255,255,255,0.14); }
+.side-pill { padding: 6px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; color: var(--text-muted); transition: 0.18s ease; }
+.side-pill:hover { color: #fff; }
+.side-pill.active { background: linear-gradient(135deg, var(--gold-bright), var(--gold)); color: #161411; }
+.side-flip-icon { border-right: 1px solid rgba(255,255,255,0.14); border-radius: 0 999px 999px 0; color: var(--gold-bright); }
 .modal-garment-preview .garment-svg, .modal-garment-preview .garment-photo-img { width: 228px; height: 264px; object-fit: contain; }
 .modal-info { display: flex; flex-direction: column; gap: 10px; }
 .modal-dept-tag { align-self: flex-start; padding: 4px 12px; border-radius: 999px; background: rgba(218,179,108,0.16); color: var(--gold-bright); font-size: 0.74rem; font-weight: 700; }

@@ -247,10 +247,11 @@
               <div class="control-block"><div class="slider-head"><label for="rotateSlider">الدوران</label><span id="rotateVal">0°</span></div><input id="rotateSlider" type="range" min="-45" max="45" value="0" /></div>
               <div class="control-block"><div class="slider-head"><label for="opacitySlider">الشفافية / الدمج</label><span id="opacityVal">100%</span></div><input id="opacitySlider" type="range" min="45" max="100" value="100" /></div>
               <div class="control-actions-grid">
+                <button class="tiny-btn" id="toggleLayerSideBtn">🔄 أمام / خلف</button>
                 <button class="tiny-btn" id="flipLayerBtn">اقلب أفقياً</button>
                 <button class="tiny-btn" id="bringFrontBtn">قدّم للأمام</button>
                 <button class="tiny-btn" id="sendBackBtn">رجّع للخلف</button>
-                <button class="tiny-btn" id="centerLayerBtn">وسّط القطعة</button>
+                <button class="tiny-btn" id="centerLayerBtn" style="grid-column:1 / -1">وسّط القطعة</button>
               </div>
               <div class="control-footer-btns">
                 <button class="primary-full-btn" id="addSelectedLayerToBagBtn">أضف القطعة للسلة</button>
@@ -272,7 +273,16 @@
       <div class="modal-card">
         <button class="modal-close" id="closeProductModal" aria-label="إغلاق">×</button>
         <div class="modal-grid">
-          <div class="modal-visual"><div id="modalGarmentPreview" class="modal-garment-preview"></div></div>
+          <div class="modal-visual">
+            <div class="modal-flip-stage" id="modalFlipStage" title="اضغط للتقليب بين الأمام والخلف">
+              <div id="modalGarmentPreview" class="modal-garment-preview"></div>
+            </div>
+            <div class="view-side-toggle" role="tablist" aria-label="زاوية عرض القطعة">
+              <button type="button" class="side-pill active" id="modalSideFrontBtn" data-modal-side="front">من الأمام</button>
+              <button type="button" class="side-pill" id="modalSideBackBtn" data-modal-side="back">من الخلف</button>
+              <button type="button" class="side-pill side-flip-icon" id="modalQuickFlipBtn" title="اقلب القطعة">↻ اقلب</button>
+            </div>
+          </div>
           <div class="modal-info">
             <span class="modal-dept-tag" id="modalDeptTag">قسم الرجالي</span>
             <h3 id="modalProductTitle">اسم القطعة</h3>

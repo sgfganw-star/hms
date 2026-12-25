@@ -31,6 +31,11 @@
       BASE_DATA.roomPhotos || {},
       (customOverride && customOverride.roomPhotos) || {}
     ),
+    roomPhotos360: Object.assign(
+      {},
+      BASE_DATA.roomPhotos360 || {},
+      (customOverride && customOverride.roomPhotos360) || {}
+    ),
     products:
       customOverride && Array.isArray(customOverride.products)
         ? customOverride.products
@@ -65,6 +70,7 @@
     modalProduct: null,
     modalColorIdx: 0,
     modalSize: "",
+    modalSide: "front", // front | back
     cameraStream: null,
     zCounter: 40
   };
@@ -84,7 +90,11 @@
     return DATA.departments[id]?.title || id;
   }
   function renderProductVisual(item, colorHex, opts = {}) {
-    const imgSrc = item.imageDataURL || item.imageUrl;
+    const side = opts.side || "front";
+    const imgSrc =
+      side === "back"
+        ? item.imageBackDataURL || item.imageBackUrl
+        : item.imageDataURL || item.imageUrl;
     if (imgSrc) {
       return `<img src="${imgSrc}" alt="${item.name}" class="garment-photo-img" draggable="false" />`;
     }
@@ -281,6 +291,7 @@
     state.modalProduct = p;
     state.modalColorIdx = 0;
     state.modalSize = p.sizes?.[Math.min(1, p.sizes.length - 1)] || "M";
+    state.modalSide = "front";
     $("#modalDeptTag").textContent = deptLabel(p.dept);
     $("#modalProductTitle").textContent = p.name;
     $("#modalProductPrice").textContent = formatMoney(p.price);
@@ -293,7 +304,12 @@
     const p = state.modalProduct;
     if (!p) return;
     const color = p.colors?.[state.modalColorIdx] || { name: "أساسي", hex: "#333" };
-    $("#modalGarmentPreview").innerHTML = renderProductVisual(p, color.hex, { uid: `modal_${p.id}_${state.modalColorIdx}` });
+    $("#modalGarmentPreview").innerHTML = renderProductVisual(p, color.hex, {
+      side: state.modalSide,
+      uid: `modal_${p.id}_${state.modalColorIdx}_${state.modalSide}`
+    });
+    $("#modalSideFrontBtn")?.classList.toggle("active", state.modalSide === "front");
+    $("#modalSideBackBtn")?.classList.toggle("active", state.modalSide === "back");
     $("#modalSwatches").innerHTML = (p.colors || [])
       .map((c, i) => `<button class="swatch-btn ${i === state.modalColorIdx ? "active" : ""}" style="background:${c.hex}" title="${c.name}" data-cidx="${i}"></button>`)
       .join("");
@@ -373,6 +389,7 @@
     const layer = {
       id: `ly_${Date.now()}_${Math.floor(Math.random() * 999)}`,
       productId: p.id, colorHex: rackItem.colorHex, colorName: rackItem.colorName, size: rackItem.size,
+      side: "front",
       x: 50, y: p.tryOn?.y ?? 45, scale: p.tryOn?.scale ?? 0.76, rotate: 0, flip: false, opacity: 1, z: ++state.zCounter
     };
     state.layers.push(layer);
@@ -391,7 +408,7 @@
         const flipX = ly.flip ? -1 : 1;
         return `<div class="tryon-item ${ly.id === state.selectedLayerId ? "selected" : ""}" data-layer-id="${ly.id}"
           style="left:${ly.x}%;top:${ly.y}%;z-index:${ly.z};opacity:${ly.opacity};transform:translate(-50%,-50%) scale(${ly.scale * flipX},${ly.scale}) rotate(${ly.rotate}deg);">
-          ${renderProductVisual(p, ly.colorHex, { includeHanger: false, uid: `mir_${ly.id}` })}
+          ${renderProductVisual(p, ly.colorHex, { includeHanger: false, side: ly.side || "front", uid: `mir_${ly.id}_${ly.side || "f"}` })}
           <span class="tryon-resize-handle"></span>
         </div>`;
       })
@@ -516,7 +533,11 @@
     const sf = outW / Math.max(1, rect.width);
     for (const ly of state.layers.slice().sort((a, b) => a.z - b.z)) {
       const p = findProduct(ly.productId); if (!p) continue;
-      const img = await loadImage(p.imageDataURL || p.imageUrl || G.getDataURL(p, ly.colorHex));
+      const customSrc =
+        ly.side === "back"
+          ? p.imageBackDataURL || p.imageBackUrl
+          : p.imageDataURL || p.imageUrl;
+      const img = await loadImage(customSrc || G.getDataURL(p, ly.colorHex, { side: ly.side || "front" }));
       const w = 210 * ly.scale * sf, h = 244 * ly.scale * sf;
       ctx.save(); ctx.globalAlpha = ly.opacity; ctx.translate((ly.x / 100) * outW, (ly.y / 100) * outH);
       ctx.rotate((ly.rotate * Math.PI) / 180); if (ly.flip) ctx.scale(-1, 1);
@@ -577,6 +598,22 @@
 
     $("#closeProductModal").addEventListener("click", closeProductModal);
     $("#productModal").addEventListener("click", (e) => { if (e.target.id === "productModal") closeProductModal(); });
+    function flipModalSide(targetSide) {
+      const next = targetSide || (state.modalSide === "front" ? "back" : "front");
+      if (next === state.modalSide) return;
+      const stage = $("#modalFlipStage");
+      AUDIO.hangerHover();
+      stage.classList.add("is-flipping");
+      setTimeout(() => {
+        state.modalSide = next;
+        renderModalSelections();
+        stage.classList.remove("is-flipping");
+      }, 150);
+    }
+    $("#modalSideFrontBtn")?.addEventListener("click", () => flipModalSide("front"));
+    $("#modalSideBackBtn")?.addEventListener("click", () => flipModalSide("back"));
+    $("#modalQuickFlipBtn")?.addEventListener("click", () => flipModalSide());
+    $("#modalFlipStage")?.addEventListener("click", () => flipModalSide());
     $("#modalTryNowBtn").addEventListener("click", () => {
       const p = state.modalProduct; if (!p) return;
       const c = p.colors?.[state.modalColorIdx] || { name: "أساسي", hex: "#333" };
@@ -614,6 +651,14 @@
     $("#scaleSlider").addEventListener("input", (e) => { const ly = getSelectedLayer(); if (!ly) return; ly.scale = Number(e.target.value) / 100; $("#scaleVal").textContent = `${e.target.value}%`; renderMirrorLayers(); });
     $("#rotateSlider").addEventListener("input", (e) => { const ly = getSelectedLayer(); if (!ly) return; ly.rotate = Number(e.target.value); $("#rotateVal").textContent = `${e.target.value}°`; renderMirrorLayers(); });
     $("#opacitySlider").addEventListener("input", (e) => { const ly = getSelectedLayer(); if (!ly) return; ly.opacity = Number(e.target.value) / 100; $("#opacityVal").textContent = `${e.target.value}%`; renderMirrorLayers(); });
+    $("#toggleLayerSideBtn")?.addEventListener("click", () => {
+      const ly = getSelectedLayer();
+      if (!ly) return;
+      ly.side = ly.side === "back" ? "front" : "back";
+      AUDIO.hangerHover();
+      renderMirrorLayers();
+      showToast(ly.side === "back" ? "عرض ظهر القطعة" : "عرض أمام القطعة");
+    });
     $("#flipLayerBtn").addEventListener("click", () => { const ly = getSelectedLayer(); if (ly) { ly.flip = !ly.flip; renderMirrorLayers(); } });
     $("#bringFrontBtn").addEventListener("click", () => { const ly = getSelectedLayer(); if (ly) { ly.z = ++state.zCounter; renderMirrorLayers(); } });
     $("#sendBackBtn").addEventListener("click", () => { const ly = getSelectedLayer(); if (ly) { ly.z = Math.max(1, Math.min(...state.layers.map((x) => x.z)) - 1); renderMirrorLayers(); } });

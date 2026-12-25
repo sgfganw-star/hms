@@ -18,6 +18,7 @@
   let state = loadWorkingData();
   let currentFilter = "all";
   let pendingImageDataURL = "";
+  let pendingImageBackDataURL = "";
 
   const $ = (s) => document.querySelector(s);
 
@@ -30,6 +31,7 @@
           settings: Object.assign({}, DEFAULT_DATA.settings, parsed.settings || {}),
           departments: Object.assign(JSON.parse(JSON.stringify(DEFAULT_DATA.departments)), parsed.departments || {}),
           roomPhotos: Object.assign({}, DEFAULT_DATA.roomPhotos || {}, parsed.roomPhotos || {}),
+          roomPhotos360: Object.assign({}, DEFAULT_DATA.roomPhotos360 || {}, parsed.roomPhotos360 || {}),
           products: Array.isArray(parsed.products) ? parsed.products : DEFAULT_DATA.products
         };
       }
@@ -38,6 +40,7 @@
       settings: JSON.parse(JSON.stringify(DEFAULT_DATA.settings)),
       departments: JSON.parse(JSON.stringify(DEFAULT_DATA.departments)),
       roomPhotos: JSON.parse(JSON.stringify(DEFAULT_DATA.roomPhotos || {})),
+      roomPhotos360: JSON.parse(JSON.stringify(DEFAULT_DATA.roomPhotos360 || {})),
       products: JSON.parse(JSON.stringify(DEFAULT_DATA.products))
     };
   }
@@ -97,10 +100,15 @@
     const grid = $("#roomPhotosGrid");
     grid.innerHTML = ROOM_META.map((rm) => {
       const src = (state.roomPhotos && state.roomPhotos[rm.id]) || rm.def;
+      const is360 = Boolean(state.roomPhotos360 && state.roomPhotos360[rm.id]);
       return `
         <div class="room-photo-card">
           <img src="${src}" alt="${rm.label}" />
           <strong>${rm.label}</strong>
+          <label style="flex-direction:row;align-items:center;gap:6px;font-size:0.74rem;cursor:pointer;">
+            <input type="checkbox" data-room-360="${rm.id}" ${is360 ? "checked" : ""} />
+            عرض بانوراما 360°
+          </label>
           <label class="btn btn-outline file-label">
             📷 استبدل بصورة محلك
             <input type="file" accept="image/*" hidden data-room-upload="${rm.id}" />
@@ -108,6 +116,15 @@
         </div>
       `;
     }).join("");
+
+    grid.querySelectorAll("[data-room-360]").forEach((cb) => {
+      cb.addEventListener("change", () => {
+        state.roomPhotos360 = state.roomPhotos360 || {};
+        state.roomPhotos360[cb.dataset.room360] = cb.checked;
+        persist();
+        toast(cb.checked ? "تم تفعيل وضع 360° للقاعة" : "تم تحويل القاعة لصورة عادية");
+      });
+    });
 
     grid.querySelectorAll("[data-room-upload]").forEach((inp) => {
       inp.addEventListener("change", async (e) => {
@@ -204,7 +221,9 @@
     $("#pTryScale").value = p.tryOn?.scale ?? 0.76;
     $("#pFallbackType").value = p.type || "jacket";
     pendingImageDataURL = p.imageDataURL || "";
+    pendingImageBackDataURL = p.imageBackDataURL || "";
     $("#pImageUrl").value = p.imageUrl || "";
+    $("#pImageBackUrl").value = p.imageBackUrl || "";
     renderPreview();
     $("#productFormTitle").scrollIntoView({ behavior: "smooth" });
   }
@@ -216,6 +235,8 @@
     $("#saveProductBtn").textContent = "➕ إضافة المنتج";
     $("#cancelEditBtn").classList.add("hidden");
     pendingImageDataURL = "";
+    pendingImageBackDataURL = "";
+    $("#pImageBackUrl").value = "";
     $("#pSizes").value = "S, M, L, XL";
     $("#pColorName").value = "أسود";
     $("#pColorHex").value = "#24262a";
@@ -265,9 +286,14 @@
   $("#pImageFile").addEventListener("change", async (e) => {
     const f = e.target.files?.[0]; if (!f) return;
     pendingImageDataURL = await compressImage(f, 680, false);
-    $("#pImageUrl").value = ""; renderPreview(); toast("تم تجهيز الصورة");
+    $("#pImageUrl").value = ""; renderPreview(); toast("تم تجهيز صورة الأمام");
   });
-  $("#clearImageBtn").addEventListener("click", () => { pendingImageDataURL = ""; $("#pImageUrl").value = ""; $("#pImageFile").value = ""; renderPreview(); });
+  $("#pImageBackFile").addEventListener("change", async (e) => {
+    const f = e.target.files?.[0]; if (!f) return;
+    pendingImageBackDataURL = await compressImage(f, 680, false);
+    $("#pImageBackUrl").value = ""; toast("تم تجهيز صورة الخلف (الظهر)");
+  });
+  $("#clearImageBtn").addEventListener("click", () => { pendingImageDataURL = ""; pendingImageBackDataURL = ""; $("#pImageUrl").value = ""; $("#pImageBackUrl").value = ""; $("#pImageFile").value = ""; $("#pImageBackFile").value = ""; renderPreview(); });
   ["#pImageUrl", "#pFallbackType", "#pColorHex"].forEach((s) => $(s).addEventListener("input", renderPreview));
   $("#cancelEditBtn").addEventListener("click", resetProductForm);
 
@@ -293,7 +319,9 @@
       sizes: sizes.length ? sizes : ["M", "L"],
       tryOn: { y: Number($("#pTryY").value || 45), scale: Number($("#pTryScale").value || 0.76), zBase: 26 },
       imageDataURL: pendingImageDataURL || "",
-      imageUrl: $("#pImageUrl").value.trim() || ""
+      imageUrl: $("#pImageUrl").value.trim() || "",
+      imageBackDataURL: pendingImageBackDataURL || "",
+      imageBackUrl: $("#pImageBackUrl").value.trim() || ""
     };
     if (hx !== "") record.hotspotX = Number(hx);
     if (hy !== "") record.hotspotY = Number(hy);

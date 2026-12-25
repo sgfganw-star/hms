@@ -127,10 +127,12 @@
             <div class="upload-controls">
               <strong>صورة المنتج (PNG مفرّغة أفضل للمرايا)</strong>
               <div class="upload-actions">
-                <label class="btn btn-outline file-label">📁 اختر صورة<input type="file" id="pImageFile" accept="image/*" hidden /></label>
-                <button type="button" id="clearImageBtn" class="btn btn-ghost">حذف الصورة</button>
+                <label class="btn btn-outline file-label">📁 صورة الأمام<input type="file" id="pImageFile" accept="image/*" hidden /></label>
+                <label class="btn btn-outline file-label">🔄 صورة الخلف (اختياري)<input type="file" id="pImageBackFile" accept="image/*" hidden /></label>
+                <button type="button" id="clearImageBtn" class="btn btn-ghost">حذف الصور</button>
               </div>
-              <input type="url" id="pImageUrl" placeholder="أو رابط صورة https://..." />
+              <input type="url" id="pImageUrl" placeholder="أو رابط صورة الأمام https://..." />
+              <input type="url" id="pImageBackUrl" placeholder="أو رابط صورة الخلف (اختياري) https://..." />
               <label class="inline-select">
                 رسم احتياطي:
                 <select id="pFallbackType">
