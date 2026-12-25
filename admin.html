@@ -3,93 +3,97 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>لوحة القالب المرنة — تحكم في كل تفاصيل المول الافتراضي</title>
+  <title>لوحة القالب المرنة — رفع صور محلك الحقيقية ومنتجاتك</title>
   <link rel="stylesheet" href="admin.css" />
 </head>
 <body>
   <header class="admin-topbar">
     <div class="admin-brand">
-      <span class="brand-badge">Flexible Template</span>
+      <span class="brand-badge">Flexible Real Template</span>
       <div>
-        <h1>لوحة القالب المرنة ورفع البيانات</h1>
-        <p>عدّل الهوية، أسماء وألوان الـ 5 ممرات/أقسام، المنتجات، الصور ومكانها في المرايا — بدون كود!</p>
+        <h1>لوحة القالب المرنة ورفع الصور الحقيقية</h1>
+        <p>بدّل صور القاعات الثمانية بصور محلك الحقيقي، عدّل أسماء الأقسام، ارفع منتجاتك ومكان كل نقطة فوق الصور!</p>
       </div>
     </div>
     <div class="admin-top-actions">
-      <a href="index.html" class="btn btn-outline">🚶 معاينة المول الـ 3D</a>
-      <button id="exportStoreJsBtn" class="btn btn-gold">⬇️ تنزيل store-data.js (لـ GitHub / Firebase)</button>
+      <a href="index.html" class="btn btn-outline">👁️ معاينة الجولة الحقيقية</a>
+      <button id="exportStoreJsBtn" class="btn btn-gold">⬇️ تنزيل store-data.js للرفع</button>
     </div>
   </header>
 
   <main class="admin-layout">
-    <!-- Left Sidebar -->
     <aside class="admin-sidebar">
       <section class="card">
         <h2>1. هوية المتجر</h2>
         <form id="settingsForm" class="form-stack">
           <label>اسم المتجر<input type="text" id="setStoreName" required /></label>
-          <label>الشعار الفرعي (إنجليزي)<input type="text" id="setStoreSub" /></label>
-          <label>العنوان الرئيسي عند المدخل<input type="text" id="setHeroTitle" /></label>
-          <label>وصف البداية<textarea id="setHeroDesc" rows="2"></textarea></label>
+          <label>الشعار الفرعي<input type="text" id="setStoreSub" /></label>
           <div class="row-2">
             <label>العملة<input type="text" id="setCurrency" /></label>
-            <label>اللون الذهبي الرئيسي<input type="color" id="setAccent" value="#dab36c" /></label>
+            <label>اللون الذهبي<input type="color" id="setAccent" value="#dab36c" /></label>
           </div>
           <div class="row-2">
             <label>سعر الشحن<input type="number" id="setShippingFee" min="0" /></label>
             <label>حد الشحن المجاني<input type="number" id="setFreeThreshold" min="0" /></label>
           </div>
-          <label>رقم الواتساب للطلبات (اختياري)<input type="tel" id="setWhatsapp" placeholder="2010xxxxxxxx" /></label>
-          <button type="submit" class="btn btn-gold full">حفظ هوية المتجر</button>
+          <label>رقم واتساب الطلبات (اختياري)<input type="tel" id="setWhatsapp" placeholder="2010xxxxxxxx" /></label>
+          <button type="submit" class="btn btn-gold full">حفظ الهوية</button>
         </form>
       </section>
 
       <section class="card">
         <h2>2. نسخ احتياطي واستيراد</h2>
-        <p class="card-note">تقدر تحفظ كل بياناتك كملف JSON أو ترفعه في أي وقت أو تبدأ بقالب فاضي تمامًا.</p>
         <div class="btn-stack">
           <button id="exportJsonBtn" class="btn btn-outline full">تصدير template-data.json</button>
           <label class="btn btn-outline full file-label">
             استيراد ملف JSON
             <input type="file" id="importJsonInput" accept="application/json,.json" hidden />
           </label>
-          <button id="clearAllProductsBtn" class="btn btn-danger-outline full">تفريغ المنتجات (بداية من الصفر)</button>
+          <button id="clearAllProductsBtn" class="btn btn-danger-outline full">تفريغ المنتجات</button>
           <button id="resetDemoBtn" class="btn btn-ghost full">استرجاع القالب الافتراضي</button>
         </div>
       </section>
     </aside>
 
-    <!-- Right Main Workspace -->
     <div class="admin-main">
-      <!-- Editable 5 Departments / Corridors -->
+      <!-- Real Room Photos Replacer -->
       <section class="card">
         <div class="card-head">
-          <h2>3. تعديل أسماء وألوان الـ 5 أقسام والممرات</h2>
-          <button type="button" id="saveDeptsBtn" class="btn btn-gold">حفظ أسماء وألوان الأقسام</button>
+          <h2>3. صور القاعات الحقيقية داخل محلك</h2>
+          <button type="button" id="resetPhotosBtn" class="btn btn-ghost">إعادة الصور الافتراضية</button>
         </div>
-        <p class="card-note">أي تغيير هنا بيتطبق تلقائيًا على اليافطات المضيئة جوه المول الـ 3D، الرادار، وشريط التنقل.</p>
+        <p class="card-note">تقدر ترفع صور حقيقية متصورة بكاميرا محلك الفعلي وتستبدل بيها أي قاعة (المدخل، الممر، الأقسام الـ 5، أو غرفة البروفة).</p>
+        <div class="room-photos-grid" id="roomPhotosGrid"></div>
+      </section>
+
+      <!-- Editable 5 Departments -->
+      <section class="card">
+        <div class="card-head">
+          <h2>4. أسماء وألوان الـ 5 أقسام</h2>
+          <button type="button" id="saveDeptsBtn" class="btn btn-gold">حفظ الأقسام</button>
+        </div>
         <div class="dept-editor-grid" id="deptEditorGrid"></div>
       </section>
 
       <!-- Add / Edit Product -->
       <section class="card">
         <div class="card-head">
-          <h2 id="productFormTitle">4. إضافة منتج جديد للقالب</h2>
+          <h2 id="productFormTitle">5. إضافة منتج جديد</h2>
           <button type="button" id="cancelEditBtn" class="btn btn-ghost hidden">إلغاء التعديل</button>
         </div>
         <form id="productForm" class="product-form">
           <input type="hidden" id="editProductId" />
           <div class="form-grid">
-            <label>اسم المنتج *<input type="text" id="pName" placeholder="مثال: جاكيت جينز" required /></label>
+            <label>اسم المنتج *<input type="text" id="pName" required /></label>
             <label>السعر *<input type="number" id="pPrice" min="1" required /></label>
             <label>
-              القسم / الممر *
+              القسم *
               <select id="pDept" required>
-                <option value="men">قسم الرجالي (الممر 1 يسارًا)</option>
-                <option value="women">قسم الحريمي (الممر 1 يمينًا)</option>
-                <option value="boys">قسم الأولاد (الممر 2 يسارًا)</option>
-                <option value="girls">قسم البنات (الممر 2 يمينًا)</option>
-                <option value="kids">قسم الأطفال (الممر 3 يسارًا)</option>
+                <option value="men">قسم الرجالي</option>
+                <option value="women">قسم الحريمي</option>
+                <option value="boys">قسم الأولاد</option>
+                <option value="girls">قسم البنات</option>
+                <option value="kids">قسم الأطفال</option>
               </select>
             </label>
             <label>
@@ -101,33 +105,34 @@
                 <option value="bottom">بناطيل وجيب</option>
               </select>
             </label>
-            <label>الخامة<input type="text" id="pFabric" placeholder="مثال: قطن مصري 100%" /></label>
-            <label>القصّة (Fit)<input type="text" id="pFit" placeholder="مثال: Regular / Oversized" /></label>
+            <label>الخامة<input type="text" id="pFabric" /></label>
+            <label>القصّة<input type="text" id="pFit" /></label>
             <label class="span-2">وصف المنتج<textarea id="pDesc" rows="2"></textarea></label>
             <label>المقاسات (مفصولة بفاصلة)<input type="text" id="pSizes" value="S, M, L, XL" /></label>
             <label>
-              اللون الأساسي (اسم + لون)
+              اللون الأساسي
               <div class="row-color">
                 <input type="text" id="pColorName" value="أسود" />
                 <input type="color" id="pColorHex" value="#24262a" />
               </div>
             </label>
-            <label>مكان القطعة في المرايا % (أعلى/أسفل)<input type="number" id="pTryY" min="20" max="88" value="45" /></label>
-            <label>حجم القطعة في المرايا (مثال 0.76)<input type="number" id="pTryScale" min="0.4" max="1.4" step="0.02" value="0.76" /></label>
+            <label>مكان النقطة فوق الصورة X% (اختياري)<input type="number" id="pHotX" min="5" max="95" placeholder="تلقائي" /></label>
+            <label>مكان النقطة فوق الصورة Y% (اختياري)<input type="number" id="pHotY" min="10" max="90" placeholder="تلقائي" /></label>
+            <label>مكان القطعة في المرايا %<input type="number" id="pTryY" min="20" max="88" value="45" /></label>
+            <label>حجم القطعة في المرايا<input type="number" id="pTryScale" min="0.4" max="1.4" step="0.02" value="0.76" /></label>
           </div>
 
           <div class="upload-box">
-            <div class="upload-preview" id="uploadPreviewBox"><span>معاينة الصورة</span></div>
+            <div class="upload-preview" id="uploadPreviewBox"><span>معاينة</span></div>
             <div class="upload-controls">
-              <strong>صورة المنتج (PNG مفرّغة تطلع ممتازة جوه الممر 3D والمرايا)</strong>
-              <p>ارفع الصورة من جهازك أو الصق رابط مباشر. لو سبتها فاضية، هيظهر رسم احتياطي.</p>
+              <strong>صورة المنتج (PNG مفرّغة أفضل للمرايا)</strong>
               <div class="upload-actions">
-                <label class="btn btn-outline file-label">📁 اختر صورة من جهازك<input type="file" id="pImageFile" accept="image/*" hidden /></label>
+                <label class="btn btn-outline file-label">📁 اختر صورة<input type="file" id="pImageFile" accept="image/*" hidden /></label>
                 <button type="button" id="clearImageBtn" class="btn btn-ghost">حذف الصورة</button>
               </div>
-              <input type="url" id="pImageUrl" placeholder="أو رابط صورة مباشر https://..." />
+              <input type="url" id="pImageUrl" placeholder="أو رابط صورة https://..." />
               <label class="inline-select">
-                نوع الرسم الاحتياطي:
+                رسم احتياطي:
                 <select id="pFallbackType">
                   <option value="jacket">جاكيت</option>
                   <option value="blazer">بليزر</option>
@@ -136,7 +141,7 @@
                   <option value="polo">بولو</option>
                   <option value="tshirt">تيشيرت</option>
                   <option value="dress">فستان</option>
-                  <option value="trench">ترنش / معطف</option>
+                  <option value="trench">ترنش</option>
                   <option value="abaya">عباية</option>
                   <option value="blouse">بلوزة</option>
                   <option value="skirt">جيبة</option>
@@ -150,16 +155,14 @@
           </div>
 
           <div class="form-footer">
-            <button type="submit" class="btn btn-gold" id="saveProductBtn">➕ إضافة المنتج للمول 3D</button>
-            <span class="storage-note">أي إضافة/تعديل بيظهر فورًا في الممرات 3D وفي العرض السريع.</span>
+            <button type="submit" class="btn btn-gold" id="saveProductBtn">➕ إضافة المنتج</button>
           </div>
         </form>
       </section>
 
-      <!-- Products List -->
       <section class="card">
         <div class="card-head">
-          <h2>5. المنتجات الحالية (<span id="productsCount">0</span>)</h2>
+          <h2>6. المنتجات الحالية (<span id="productsCount">0</span>)</h2>
           <div class="filter-tabs" id="adminDeptFilter">
             <button class="chip active" data-dept="all">الكل</button>
             <button class="chip" data-dept="men">رجالي</button>
@@ -170,14 +173,6 @@
           </div>
         </div>
         <div class="products-grid" id="adminProductsGrid"></div>
-      </section>
-
-      <section class="card deploy-tip-card">
-        <h3>كيف ترفع الموقع كاملًا على GitHub Pages أو Firebase؟</h3>
-        <ol>
-          <li>اضغط <strong>«تنزيل store-data.js»</strong> واستبدل الملف داخل فولدر الموقع.</li>
-          <li>ارفع كل ملفات الفولدر على <strong>GitHub</strong> (وفعّل GitHub Pages من Settings → Pages) أو على <strong>Firebase Hosting</strong> (بملف <code>firebase.json</code> المرفق).</li>
-        </ol>
       </section>
     </div>
   </main>

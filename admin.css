@@ -310,6 +310,30 @@ input[type="color"] {
   align-items: center;
 }
 
+.room-photos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 12px;
+}
+.room-photo-card {
+  padding: 10px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.room-photo-card img {
+  width: 100%;
+  height: 108px;
+  object-fit: cover;
+  border-radius: 10px;
+  background: #0d0f14;
+}
+.room-photo-card strong { font-size: 0.82rem; }
+.room-photo-card .btn { padding: 6px 8px; font-size: 0.74rem; }
+
 .admin-toast {
   position: fixed;
   bottom: 20px;
