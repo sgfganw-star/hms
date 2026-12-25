@@ -2,19 +2,7 @@
   const OVERRIDE_KEY = "brova_custom_data_v1";
   const DEFAULT_DATA = window.BROVA_DATA;
   const G = window.BrovaGarments;
-
-  const DEFAULT_SETTINGS = {
-    storeName: "بروفة",
-    storeSub: "BROVA ATELIER",
-    heroTitle: "ادخل المتجر، اختار بإيدك،\nوجرّب اللبس على صورتك لايف",
-    heroDesc:
-      "اتمشّى بين قاعات الرجالي والحريمي والأطفالي، اسحب القطع لغرفة البروفة، وارفع صورتك علشان تشوف إطلالتك في المرايا قبل ما تشتري.",
-    currency: "ج.م",
-    accentColor: "#dab36c",
-    shippingFee: 60,
-    freeShippingThreshold: 1500,
-    whatsapp: ""
-  };
+  const DEPT_IDS = ["men", "women", "boys", "girls", "kids"];
 
   let state = loadWorkingData();
   let currentFilter = "all";
@@ -28,14 +16,17 @@
       if (saved) {
         const parsed = JSON.parse(saved);
         return {
-          settings: Object.assign({}, DEFAULT_SETTINGS, parsed.settings || DEFAULT_DATA.settings || {}),
-          departments: parsed.departments || DEFAULT_DATA.departments,
+          settings: Object.assign({}, DEFAULT_DATA.settings, parsed.settings || {}),
+          departments: Object.assign(
+            JSON.parse(JSON.stringify(DEFAULT_DATA.departments)),
+            parsed.departments || {}
+          ),
           products: Array.isArray(parsed.products) ? parsed.products : DEFAULT_DATA.products
         };
       }
     } catch (_) {}
     return {
-      settings: Object.assign({}, DEFAULT_SETTINGS, DEFAULT_DATA.settings || {}),
+      settings: JSON.parse(JSON.stringify(DEFAULT_DATA.settings)),
       departments: JSON.parse(JSON.stringify(DEFAULT_DATA.departments)),
       products: JSON.parse(JSON.stringify(DEFAULT_DATA.products))
     };
@@ -45,8 +36,8 @@
     try {
       localStorage.setItem(OVERRIDE_KEY, JSON.stringify(state));
       return true;
-    } catch (e) {
-      toast("تحذير: مساحة التخزين في المتصفح امتلأت بسبب كبر حجم الصور — نزّل store-data.js أو قلّل الصور.");
+    } catch (_) {
+      toast("تحذير: مساحة المتصفح امتلأت بسبب حجم الصور — نزّل store-data.js أو قلل حجم الصور.");
       return false;
     }
   }
@@ -72,6 +63,21 @@
     $("#setWhatsapp").value = s.whatsapp || "";
   }
 
+  function renderDeptEditors() {
+    const grid = $("#deptEditorGrid");
+    grid.innerHTML = DEPT_IDS.map((id) => {
+      const d = state.departments[id] || { id, title: id, kicker: "", accent: "#dab36c" };
+      return `
+        <div class="dept-editor-card" data-dep-id="${id}">
+          <h4><span>${d.title}</span><small>${id}</small></h4>
+          <label>اسم القسم (يظهر على اليافطة)<input type="text" data-dep-field="title" value="${d.title || ""}" /></label>
+          <label>عنوان الممر<input type="text" data-dep-field="kicker" value="${d.kicker || ""}" /></label>
+          <label>لون تمييز القسم<input type="color" data-dep-field="accent" value="${d.accent || "#dab36c"}" /></label>
+        </div>
+      `;
+    }).join("");
+  }
+
   function renderPreview() {
     const box = $("#uploadPreviewBox");
     const url = $("#pImageUrl").value.trim();
@@ -85,7 +91,7 @@
         type: $("#pFallbackType").value,
         colors: [{ name: "c", hex: $("#pColorHex").value }]
       };
-      box.innerHTML = G.renderSVG(dummy, $("#pColorHex").value, { uid: `admprev_${Date.now()}` });
+      box.innerHTML = G.renderSVG(dummy, $("#pColorHex").value, { uid: `aprev_${Date.now()}` });
     }
   }
 
@@ -99,8 +105,7 @@
           const canvas = document.createElement("canvas");
           canvas.width = Math.round(img.width * ratio);
           canvas.height = Math.round(img.height * ratio);
-          const ctx = canvas.getContext("2d");
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
           const isPng = file.type === "image/png" || file.type === "image/webp";
           resolve(canvas.toDataURL(isPng ? "image/png" : "image/jpeg", isPng ? 0.9 : 0.82));
         };
@@ -116,15 +121,13 @@
     const grid = $("#adminProductsGrid");
     const items = state.products.filter((p) => currentFilter === "all" || p.dept === currentFilter);
     $("#productsCount").textContent = state.products.length;
-
     if (items.length === 0) {
-      grid.innerHTML = `<p style="color:var(--muted);grid-column:1/-1;text-align:center;padding:24px;">مفيش منتجات في القسم ده لسه — أضف أول منتج من النموذج فوق!</p>`;
+      grid.innerHTML = `<p style="color:var(--muted);grid-column:1/-1;text-align:center;padding:20px;">مفيش منتجات في القسم ده لسه.</p>`;
       return;
     }
-
-    const deptNames = { men: "رجالي", women: "حريمي", kids: "أطفالي" };
     grid.innerHTML = items
       .map((p) => {
+        const depName = state.departments[p.dept]?.title || p.dept;
         const imgSrc = p.imageDataURL || p.imageUrl;
         const thumb = imgSrc
           ? `<img src="${imgSrc}" alt="${p.name}" />`
@@ -133,7 +136,7 @@
           <article class="prod-card">
             <div class="prod-thumb">${thumb}</div>
             <h3>${p.name}</h3>
-            <div class="prod-meta">${deptNames[p.dept] || p.dept} • ${Number(p.price).toLocaleString("en-US")} ${state.settings.currency}</div>
+            <div class="prod-meta">${depName} • ${Number(p.price).toLocaleString("en-US")} ${state.settings.currency}</div>
             <div class="prod-actions">
               <button class="btn btn-outline" data-edit="${p.id}">تعديل</button>
               <button class="btn btn-danger-outline" data-del="${p.id}">حذف</button>
@@ -142,18 +145,15 @@
         `;
       })
       .join("");
-
-    grid.querySelectorAll("[data-edit]").forEach((b) => {
-      b.addEventListener("click", () => startEdit(b.dataset.edit));
-    });
-    grid.querySelectorAll("[data-del]").forEach((b) => {
+    grid.querySelectorAll("[data-edit]").forEach((b) => b.addEventListener("click", () => startEdit(b.dataset.edit)));
+    grid.querySelectorAll("[data-del]").forEach((b) =>
       b.addEventListener("click", () => {
         state.products = state.products.filter((p) => p.id !== b.dataset.del);
         persist();
         renderProductsGrid();
         toast("تم حذف المنتج");
-      });
-    });
+      })
+    );
   }
 
   function startEdit(id) {
@@ -173,23 +173,27 @@
     $("#pSizes").value = (p.sizes || ["M", "L"]).join(", ");
     $("#pColorName").value = p.colors?.[0]?.name || "أسود";
     $("#pColorHex").value = p.colors?.[0]?.hex || "#24262a";
+    $("#pTryY").value = p.tryOn?.y ?? 45;
+    $("#pTryScale").value = p.tryOn?.scale ?? 0.76;
     $("#pFallbackType").value = p.type || "jacket";
     pendingImageDataURL = p.imageDataURL || "";
     $("#pImageUrl").value = p.imageUrl || "";
     renderPreview();
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    $("#productFormTitle").scrollIntoView({ behavior: "smooth" });
   }
 
   function resetProductForm() {
     $("#productForm").reset();
     $("#editProductId").value = "";
-    $("#productFormTitle").textContent = "3. إضافة منتج جديد للقالب";
-    $("#saveProductBtn").textContent = "➕ إضافة المنتج للقالب";
+    $("#productFormTitle").textContent = "4. إضافة منتج جديد للقالب";
+    $("#saveProductBtn").textContent = "➕ إضافة المنتج للمول 3D";
     $("#cancelEditBtn").classList.add("hidden");
     pendingImageDataURL = "";
     $("#pSizes").value = "S, M, L, XL";
     $("#pColorName").value = "أسود";
     $("#pColorHex").value = "#24262a";
+    $("#pTryY").value = 45;
+    $("#pTryScale").value = 0.76;
     renderPreview();
   }
 
@@ -208,16 +212,33 @@
     e.preventDefault();
     state.settings = {
       storeName: $("#setStoreName").value.trim() || "بروفة",
-      storeSub: $("#setStoreSub").value.trim() || "ATELIER",
-      heroTitle: $("#setHeroTitle").value.trim() || DEFAULT_SETTINGS.heroTitle,
-      heroDesc: $("#setHeroDesc").value.trim() || DEFAULT_SETTINGS.heroDesc,
+      storeSub: $("#setStoreSub").value.trim() || "VIRTUAL MALL",
+      heroTitle: $("#setHeroTitle").value.trim() || DEFAULT_DATA.settings.heroTitle,
+      heroDesc: $("#setHeroDesc").value.trim() || DEFAULT_DATA.settings.heroDesc,
       currency: $("#setCurrency").value.trim() || "ج.م",
       accentColor: $("#setAccent").value || "#dab36c",
       shippingFee: Number($("#setShippingFee").value || 0),
       freeShippingThreshold: Number($("#setFreeThreshold").value || 0),
       whatsapp: $("#setWhatsapp").value.trim()
     };
-    if (persist()) toast("تم حفظ إعدادات هوية المتجر — افتح المعاينة لمشاهدتها!");
+    if (persist()) toast("تم حفظ هوية المتجر — افتح index.html وشاهد التحديث فورًا!");
+  });
+
+  $("#saveDeptsBtn").addEventListener("click", () => {
+    document.querySelectorAll("[data-dep-id]").forEach((card) => {
+      const id = card.dataset.depId;
+      state.departments[id] = Object.assign({}, state.departments[id], {
+        id,
+        title: card.querySelector("[data-dep-field='title']").value.trim() || id,
+        kicker: card.querySelector("[data-dep-field='kicker']").value.trim(),
+        accent: card.querySelector("[data-dep-field='accent']").value
+      });
+    });
+    if (persist()) {
+      renderDeptEditors();
+      renderProductsGrid();
+      toast("تم حفظ أسماء وألوان الـ 5 أقسام والممرات!");
+    }
   });
 
   $("#pImageFile").addEventListener("change", async (e) => {
@@ -226,64 +247,54 @@
     pendingImageDataURL = await compressImage(file);
     $("#pImageUrl").value = "";
     renderPreview();
-    toast("تم تجهيز صورة المنتج بنجاح");
+    toast("تم تجهيز الصورة");
   });
-
   $("#clearImageBtn").addEventListener("click", () => {
     pendingImageDataURL = "";
     $("#pImageUrl").value = "";
     $("#pImageFile").value = "";
     renderPreview();
   });
-
-  ["#pImageUrl", "#pFallbackType", "#pColorHex"].forEach((sel) => {
-    $(sel).addEventListener("input", renderPreview);
-  });
-
+  ["#pImageUrl", "#pFallbackType", "#pColorHex"].forEach((s) => $(s).addEventListener("input", renderPreview));
   $("#cancelEditBtn").addEventListener("click", resetProductForm);
 
   $("#productForm").addEventListener("submit", (e) => {
     e.preventDefault();
     const editId = $("#editProductId").value;
-    const cat = $("#pCategory").value;
-    const defaultY = cat === "bottom" ? 68 : cat === "dress" ? 50 : 39;
-    const sizes = $("#pSizes")
-      .value.split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-
     const existing = editId ? state.products.find((x) => x.id === editId) : null;
+    const sizes = $("#pSizes").value.split(",").map((s) => s.trim()).filter(Boolean);
     const colorName = $("#pColorName").value.trim() || "أساسي";
     const colorHex = $("#pColorHex").value || "#24262a";
-
     const record = {
       id: editId || `custom-${Date.now()}`,
       dept: $("#pDept").value,
-      category: cat,
+      category: $("#pCategory").value,
       type: $("#pFallbackType").value,
       name: $("#pName").value.trim(),
       price: Number($("#pPrice").value),
-      fabric: $("#pFabric").value.trim() || "خامة عالية الجودة",
+      fabric: $("#pFabric").value.trim() || "خامة فاخرة",
       fit: $("#pFit").value.trim() || "Regular Fit",
-      desc: $("#pDesc").value.trim() || "منتج مضاف عبر لوحة القالب.",
+      desc: $("#pDesc").value.trim(),
       colors: existing?.colors?.length
         ? [{ name: colorName, hex: colorHex }, ...existing.colors.slice(1)]
         : [{ name: colorName, hex: colorHex }],
       sizes: sizes.length ? sizes : ["M", "L"],
-      tryOn: existing?.tryOn || { y: defaultY, scale: 0.92, zBase: 26 },
+      tryOn: {
+        y: Number($("#pTryY").value || 45),
+        scale: Number($("#pTryScale").value || 0.76),
+        zBase: 26
+      },
       imageDataURL: pendingImageDataURL || "",
       imageUrl: $("#pImageUrl").value.trim() || ""
     };
-
     if (editId) {
       const idx = state.products.findIndex((x) => x.id === editId);
       if (idx > -1) state.products[idx] = record;
     } else {
       state.products.unshift(record);
     }
-
     if (persist()) {
-      toast(editId ? "تم حفظ تعديلات المنتج" : "تمت إضافة المنتج للقالب!");
+      toast(editId ? "تم تحديث المنتج" : "تمت إضافة المنتج للمول 3D!");
       resetProductForm();
       renderProductsGrid();
     }
@@ -292,28 +303,19 @@
   document.querySelectorAll("#adminDeptFilter [data-dept]").forEach((btn) => {
     btn.addEventListener("click", () => {
       currentFilter = btn.dataset.dept;
-      document.querySelectorAll("#adminDeptFilter [data-dept]").forEach((b) =>
-        b.classList.toggle("active", b === btn)
-      );
+      document.querySelectorAll("#adminDeptFilter [data-dept]").forEach((b) => b.classList.toggle("active", b === btn));
       renderProductsGrid();
     });
   });
 
   $("#exportJsonBtn").addEventListener("click", () => {
-    downloadFile(
-      JSON.stringify(state, null, 2),
-      "template-data.json",
-      "application/json;charset=utf-8"
-    );
+    downloadFile(JSON.stringify(state, null, 2), "template-data.json", "application/json;charset=utf-8");
     toast("تم تنزيل template-data.json");
   });
-
   $("#exportStoreJsBtn").addEventListener("click", () => {
-    const code = `window.BROVA_DATA = ${JSON.stringify(state, null, 2)};\n`;
-    downloadFile(code, "store-data.js", "application/javascript;charset=utf-8");
-    toast("تم تنزيل store-data.js — استبدله داخل فولدر الموقع وارفعه على Firebase!");
+    downloadFile(`window.BROVA_DATA = ${JSON.stringify(state, null, 2)};\n`, "store-data.js", "application/javascript;charset=utf-8");
+    toast("تم تنزيل store-data.js — استبدله داخل فولدر الموقع وارفعه على GitHub أو Firebase!");
   });
-
   $("#importJsonInput").addEventListener("change", (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -321,14 +323,15 @@
     reader.onload = () => {
       try {
         const parsed = JSON.parse(reader.result);
-        if (!Array.isArray(parsed.products)) throw new Error("bad format");
+        if (!Array.isArray(parsed.products)) throw new Error("bad");
         state = {
-          settings: Object.assign({}, DEFAULT_SETTINGS, parsed.settings || {}),
-          departments: parsed.departments || state.departments,
+          settings: Object.assign({}, DEFAULT_DATA.settings, parsed.settings || {}),
+          departments: Object.assign(JSON.parse(JSON.stringify(DEFAULT_DATA.departments)), parsed.departments || {}),
           products: parsed.products
         };
         persist();
         fillSettingsForm();
+        renderDeptEditors();
         renderProductsGrid();
         toast(`تم استيراد ${state.products.length} منتج بنجاح!`);
       } catch (_) {
@@ -337,27 +340,27 @@
     };
     reader.readAsText(file);
   });
-
   $("#clearAllProductsBtn").addEventListener("click", () => {
     state.products = [];
     persist();
     renderProductsGrid();
-    toast("تم تفريغ المنتجات — ابدأ ارفع منتجاتك بنفسك!");
+    toast("تم تفريغ كل المنتجات — ابدأ ارفع بياناتك بنفسك!");
   });
-
   $("#resetDemoBtn").addEventListener("click", () => {
     localStorage.removeItem(OVERRIDE_KEY);
     state = {
-      settings: Object.assign({}, DEFAULT_SETTINGS),
+      settings: JSON.parse(JSON.stringify(DEFAULT_DATA.settings)),
       departments: JSON.parse(JSON.stringify(DEFAULT_DATA.departments)),
       products: JSON.parse(JSON.stringify(DEFAULT_DATA.products))
     };
     fillSettingsForm();
+    renderDeptEditors();
     renderProductsGrid();
-    toast("تم استرجاع البيانات التجريبية الأصلية");
+    toast("تم استرجاع القالب الافتراضي");
   });
 
   fillSettingsForm();
+  renderDeptEditors();
   renderPreview();
   renderProductsGrid();
 })();

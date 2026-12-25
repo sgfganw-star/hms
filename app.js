@@ -11,10 +11,10 @@
     settings: Object.assign(
       {
         storeName: "بروفة",
-        storeSub: "BROVA ATELIER",
-        heroTitle: "ادخل المتجر، اختار بإيدك،\nوجرّب اللبس على صورتك لايف",
+        storeSub: "BROVA VIRTUAL MALL",
+        heroTitle: "ادخل المول الافتراضي،\nاتمشّى في الممرات واختار بإيدك",
         heroDesc:
-          "اتمشّى بين قاعات الرجالي والحريمي والأطفالي، اسحب القطع لغرفة البروفة، وارفع صورتك علشان تشوف إطلالتك في المرايا قبل ما تشتري.",
+          "هتبدأ قدّام باب المحل الزجاجي. بمجرد ما تمشي لقدّام الباب هيفتح، وهتلاقي الممر الرئيسي متفرّع لكل الأقسام: رجالي، حريمي، أولاد، بنات، أطفال، وغرفة البروفة في آخر الممر.",
         currency: "ج.م",
         accentColor: "#dab36c",
         shippingFee: 60,
@@ -24,7 +24,11 @@
       BASE_DATA.settings || {},
       (customOverride && customOverride.settings) || {}
     ),
-    departments: (customOverride && customOverride.departments) || BASE_DATA.departments,
+    departments: Object.assign(
+      {},
+      BASE_DATA.departments || {},
+      (customOverride && customOverride.departments) || {}
+    ),
     products:
       customOverride && Array.isArray(customOverride.products)
         ? customOverride.products
@@ -40,6 +44,44 @@
   const FREE_SHIPPING_THRESHOLD = Number(DATA.settings.freeShippingThreshold ?? 1500);
   const SHIPPING_FEE = Number(DATA.settings.shippingFee ?? 60);
   const CURRENCY = DATA.settings.currency || "ج.م";
+  const DEPT_ORDER = ["men", "women", "boys", "girls", "kids"];
+
+  const state = {
+    mode: "world", // world | catalog | fitting
+    catalogDept: "all",
+    catalogCategory: "all",
+    quickDept: "all",
+    rack: [],
+    bag: [],
+    mirrorPhotoURL: G.getAvatarDataURL("man"),
+    mirrorAvatar: "man",
+    mirrorLight: "studio",
+    layers: [],
+    selectedLayerId: null,
+    comparing: false,
+    modalProduct: null,
+    modalColorIdx: 0,
+    modalSize: "",
+    cameraStream: null,
+    zCounter: 40
+  };
+
+  let world = null;
+
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => Array.from(document.querySelectorAll(s));
+
+  function formatMoney(n) {
+    return `${Number(n).toLocaleString("en-US")} ${CURRENCY}`;
+  }
+
+  function findProduct(id) {
+    return DATA.products.find((p) => p.id === id);
+  }
+
+  function deptLabel(id) {
+    return DATA.departments[id]?.title || id;
+  }
 
   function renderProductVisual(item, colorHex, opts = {}) {
     const imgSrc = item.imageDataURL || item.imageUrl;
@@ -51,52 +93,32 @@
 
   function applyBranding() {
     document.title = `${DATA.settings.storeName} | ${DATA.settings.storeSub}`;
-    const nameEl = document.getElementById("brandNameEl");
-    const subEl = document.getElementById("brandSubEl");
-    const heroTitleEl = document.getElementById("lobbyHeroTitle");
-    const heroDescEl = document.getElementById("lobbyHeroDesc");
-    if (nameEl) nameEl.textContent = DATA.settings.storeName;
-    if (subEl) subEl.textContent = DATA.settings.storeSub;
-    if (heroTitleEl) {
-      heroTitleEl.innerHTML = String(DATA.settings.heroTitle || "").replace(/\n/g, "<br />");
-    }
-    if (heroDescEl) heroDescEl.textContent = DATA.settings.heroDesc;
+    $("#brandNameEl").textContent = DATA.settings.storeName;
+    $("#brandSubEl").textContent = DATA.settings.storeSub;
+    $("#lobbyHeroTitle").innerHTML = String(DATA.settings.heroTitle || "").replace(/\n/g, "<br />");
+    $("#lobbyHeroDesc").textContent = DATA.settings.heroDesc;
     if (DATA.settings.accentColor) {
       document.documentElement.style.setProperty("--gold", DATA.settings.accentColor);
       document.documentElement.style.setProperty("--gold-bright", DATA.settings.accentColor);
     }
-  }
 
-  const state = {
-    room: "lobby",
-    showroomDept: "men",
-    showroomFilter: "all",
-    quickDept: "all",
-    rack: [], // [{ uid, productId, colorHex, colorName, size }]
-    bag: [],  // [{ key, productId, colorHex, colorName, size, qty }]
-    mirrorPhotoURL: G.getAvatarDataURL("man"),
-    mirrorAvatar: "man",
-    mirrorLight: "studio",
-    layers: [], // [{ id, productId, colorHex, colorName, size, x, y, scale, rotate, flip, opacity, z }]
-    selectedLayerId: null,
-    comparing: false,
-    modalProduct: null,
-    modalColorIdx: 0,
-    modalSize: "",
-    cameraStream: null,
-    zCounter: 40
-  };
-
-  // DOM helpers
-  const $ = (sel) => document.querySelector(sel);
-  const $$ = (sel) => Array.from(document.querySelectorAll(sel));
-
-  function formatEGP(num) {
-    return `${Number(num).toLocaleString("en-US")} ${CURRENCY}`;
-  }
-
-  function findProduct(id) {
-    return DATA.products.find((p) => p.id === id);
+    // Update dynamic corridor button labels from flexible template
+    const strip = $("#walkDeptStrip");
+    if (strip) {
+      strip.innerHTML = `
+        <button data-walk="plaza">الباب</button>
+        ${DEPT_ORDER.map((id) => `<button data-walk="${id}">${deptLabel(id)}</button>`).join("")}
+        <button data-walk="fitting_portal" class="accent-walk">🪞 غرفة البروفة</button>
+      `;
+    }
+    const rq = $("#radarQuickLinks");
+    if (rq) {
+      rq.innerHTML = `
+        ${DEPT_ORDER.map((id) => `<button data-walk="${id}">${deptLabel(id).replace(/^قسم\s+/, "")}</button>`).join("")}
+        <button data-walk="fitting_portal" class="gold-chip">البروفة</button>
+      `;
+    }
+    bindWalkButtons();
   }
 
   function showToast(msg) {
@@ -105,11 +127,7 @@
     el.className = "toast";
     el.textContent = msg;
     stack.appendChild(el);
-    setTimeout(() => {
-      el.style.opacity = "0";
-      el.style.transform = "translateY(8px)";
-      setTimeout(() => el.remove(), 260);
-    }, 2800);
+    setTimeout(() => el.remove(), 2900);
   }
 
   function saveStorage() {
@@ -122,220 +140,288 @@
 
   function loadStorage() {
     try {
-      const savedBag = localStorage.getItem(STORAGE_KEY_BAG);
-      const savedRack = localStorage.getItem(STORAGE_KEY_RACK);
-      const savedSound = localStorage.getItem(STORAGE_KEY_SOUND);
-      if (savedBag) state.bag = JSON.parse(savedBag);
-      if (savedRack) state.rack = JSON.parse(savedRack);
-      if (savedSound === "0") AUDIO.setEnabled(false);
+      const sb = localStorage.getItem(STORAGE_KEY_BAG);
+      const sr = localStorage.getItem(STORAGE_KEY_RACK);
+      const ss = localStorage.getItem(STORAGE_KEY_SOUND);
+      if (sb) state.bag = JSON.parse(sb);
+      if (sr) state.rack = JSON.parse(sr);
+      if (ss === "0") AUDIO.setEnabled(false);
     } catch (_) {}
 
-    // Pre-populate a starter trio in the fitting rack so visitors can try immediately
-    if (state.rack.length === 0) {
-      ["m-blazer-01", "w-dress-01", "k-hoodie-01"].forEach((pid) => {
-        const p = findProduct(pid);
-        if (p) {
-          state.rack.push({
-            uid: `rk_${pid}_init`,
-            productId: p.id,
-            colorHex: p.colors[0].hex,
-            colorName: p.colors[0].name,
-            size: p.sizes[Math.min(1, p.sizes.length - 1)]
-          });
-        }
+    // Keep only rack/bag items that still exist in current template data
+    state.rack = state.rack.filter((r) => Boolean(findProduct(r.productId)));
+    state.bag = state.bag.filter((b) => Boolean(findProduct(b.productId)));
+
+    if (state.rack.length === 0 && DATA.products.length > 0) {
+      DATA.products.slice(0, 3).forEach((p) => {
+        state.rack.push({
+          uid: `rk_${p.id}_init`,
+          productId: p.id,
+          colorHex: p.colors?.[0]?.hex || "#222",
+          colorName: p.colors?.[0]?.name || "أساسي",
+          size: p.sizes?.[Math.min(1, p.sizes.length - 1)] || "M"
+        });
       });
     }
   }
 
-  // Navigation & Room Simulation Transitions
-  function navigateTo(target) {
-    if (target === "men" || target === "women" || target === "kids") {
-      state.showroomDept = target;
-      state.showroomFilter = "all";
-    }
-    state.room = target;
-    AUDIO.roomEnter();
-
-    const overlay = $("#transitionOverlay");
-    overlay.classList.add("flash");
-    setTimeout(() => {
-      applyRoomView();
-      overlay.classList.remove("flash");
-    }, 150);
+  function updateBadges() {
+    $("#rackCountBadge").textContent = state.rack.length;
+    const totalQty = state.bag.reduce((s, i) => s + i.qty, 0);
+    $("#bagCountBadge").textContent = totalQty;
+    $("#bagSubtext").textContent = `${totalQty} قطع مختارة`;
   }
 
-  function applyRoomView() {
-    const shell = $("#app");
-    shell.className = `app-shell room-theme-${state.room}`;
-
+  function switchMode(mode) {
+    state.mode = mode;
+    $("#app").className = `app-shell mode-${mode}`;
     $$(".room-view").forEach((v) => v.classList.remove("active"));
-    if (state.room === "lobby") {
-      $("#room-lobby").classList.add("active");
-    } else if (state.room === "fitting") {
-      $("#room-fitting").classList.add("active");
+    $$(".room-tab").forEach((t) => t.classList.toggle("active", t.dataset.mode === mode));
+
+    if (world) world.setActive(mode === "world");
+
+    if (mode === "world") {
+      $("#view-world").classList.add("active");
+    } else if (mode === "catalog") {
+      $("#view-catalog").classList.add("active");
+      renderCatalog();
+    } else if (mode === "fitting") {
+      $("#view-fitting").classList.add("active");
       renderFittingStudio();
-    } else {
-      $("#room-showroom").classList.add("active");
-      renderShowroom();
     }
+    AUDIO.roomEnter();
+  }
 
-    $$(".room-tab, .map-node").forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.nav === state.room);
+  function bindWalkButtons() {
+    $$("[data-walk]").forEach((btn) => {
+      if (btn._walkBound) return;
+      btn._walkBound = true;
+      btn.addEventListener("click", () => {
+        const zoneId = btn.dataset.walk;
+        $("#entranceOverlay").classList.add("hidden");
+        if (state.mode !== "world") switchMode("world");
+        if (world && world.supported) {
+          world.walkToZone(zoneId);
+        } else {
+          state.catalogDept = DEPT_ORDER.includes(zoneId) ? zoneId : "all";
+          switchMode("catalog");
+        }
+      });
     });
   }
 
-  // Smooth 2.5D Mouse Parallax
-  function initParallax() {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let targetX = 0;
-    let targetY = 0;
-    let curX = 0;
-    let curY = 0;
+  // ==================== 3D WORLD INIT ====================
+  function initWorld3D() {
+    const canvas = $("#worldCanvas");
+    const radar = $("#radarCanvas");
+    if (!window.BrovaWorld3D) return;
 
-    window.addEventListener("pointermove", (e) => {
-      targetX = (e.clientX / window.innerWidth - 0.5) * 2;
-      targetY = (e.clientY / window.innerHeight - 0.5) * 2;
-    });
-
-    function tick() {
-      curX += (targetX - curX) * 0.08;
-      curY += (targetY - curY) * 0.08;
-      const activeScene = document.querySelector(".room-view.active [data-parallax-scene]");
-      if (activeScene) {
-        activeScene.querySelectorAll("[data-depth]").forEach((layer) => {
-          const depth = parseFloat(layer.dataset.depth || "0.2");
-          const tx = -curX * 16 * depth;
-          const ty = -curY * 10 * depth;
-          layer.style.transform = `translate3d(${tx}px, ${ty}px, 0)`;
-        });
+    world = window.BrovaWorld3D.createEngine({
+      canvas,
+      radarCanvas: radar,
+      audio: AUDIO,
+      garmentsLib: G,
+      getStoreData: () => DATA,
+      onZoneChange(zn) {
+        $("#zoneLabel").textContent = zn.label;
+        $("#zoneDot").style.background = zn.color || "#dab36c";
+        $("#zoneDot").style.boxShadow = `0 0 10px ${zn.color || "#dab36c"}`;
+        $$("#walkDeptStrip button").forEach((b) =>
+          b.classList.toggle("active-zone", b.dataset.walk === zn.id)
+        );
+      },
+      onTargetChange(target) {
+        const prompt = $("#interactPrompt");
+        const ch = $("#fpsCrosshair");
+        if (!target) {
+          prompt.classList.add("hidden");
+          ch.classList.remove("locked-target");
+          return;
+        }
+        $("#interactName").textContent = target.name;
+        $("#interactMeta").textContent = target.priceText;
+        prompt.classList.remove("hidden");
+        ch.classList.add("locked-target");
+      },
+      onInteractGarment(pid) {
+        openProductModal(pid);
+      },
+      onOpenFitting() {
+        switchMode("fitting");
       }
-      requestAnimationFrame(tick);
-    }
-    tick();
-  }
+    });
 
-  // Lobby Mini Rack Previews
-  function renderLobbyPreviews() {
-    ["men", "women", "kids"].forEach((dept) => {
-      const target = $(`#portalPreview${dept.charAt(0).toUpperCase() + dept.slice(1)}`);
-      if (!target) return;
-      const picks = DATA.products.filter((p) => p.dept === dept).slice(0, 3);
-      target.innerHTML = picks
-        .map((p, i) => renderProductVisual(p, p.colors[0].hex, { uid: `lob_${dept}_${i}` }))
-        .join("");
+    if (!world.supported) {
+      showToast("المتصفح لا يدعم WebGL — تم تحويلك لعرض الأقسام السريع");
+      switchMode("catalog");
+      return;
+    }
+
+    // On-screen turn buttons
+    $("#turnLeftBtn").addEventListener("click", () => world.turnBy(0.45));
+    $("#turnRightBtn").addEventListener("click", () => world.turnBy(-0.45));
+
+    // Touch / drag virtual joystick
+    const joy = $("#touchJoystick");
+    const knob = $("#joystickKnob");
+    let joyActive = false;
+    function updateJoy(clientX, clientY) {
+      const r = joy.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      const maxR = r.width * 0.36;
+      const dx = Math.max(-maxR, Math.min(maxR, clientX - cx));
+      const dy = Math.max(-maxR, Math.min(maxR, clientY - cy));
+      knob.style.transform = `translate(${dx}px, ${dy}px)`;
+      world.setJoystick(dx / maxR, dy / maxR);
+    }
+    joy.addEventListener("pointerdown", (e) => {
+      joyActive = true;
+      joy.setPointerCapture(e.pointerId);
+      updateJoy(e.clientX, e.clientY);
+    });
+    joy.addEventListener("pointermove", (e) => {
+      if (joyActive) updateJoy(e.clientX, e.clientY);
+    });
+    joy.addEventListener("pointerup", () => {
+      joyActive = false;
+      knob.style.transform = "translate(0, 0)";
+      world.setJoystick(0, 0);
     });
   }
 
-  // Showroom Renderer
-  function renderShowroom() {
-    const dept = DATA.departments[state.showroomDept];
-    $("#showroomKicker").textContent = dept.kicker;
-    $("#showroomTitle").textContent = dept.title;
-    $("#showroomSubtitle").textContent = dept.subtitle;
+  // ==================== VIEW 2: QUICK CATALOG ====================
+  function renderCatalog() {
+    const depBar = $("#catalogDeptPills");
+    depBar.innerHTML = [
+      `<button class="filter-chip ${state.catalogDept === "all" ? "active" : ""}" data-cdept="all">الكل (${DATA.products.length})</button>`,
+      ...DEPT_ORDER.map((id) => {
+        const cnt = DATA.products.filter((p) => p.dept === id).length;
+        return `<button class="filter-chip ${state.catalogDept === id ? "active" : ""}" data-cdept="${id}">${deptLabel(id)} (${cnt})</button>`;
+      })
+    ].join("");
+    depBar.querySelectorAll("[data-cdept]").forEach((b) => {
+      b.addEventListener("click", () => {
+        state.catalogDept = b.dataset.cdept;
+        state.catalogCategory = "all";
+        renderCatalog();
+      });
+    });
 
-    const filterBox = $("#showroomFilters");
-    filterBox.innerHTML = dept.filters
+    const catBar = $("#catalogCategoryFilters");
+    const catOpts = [
+      { id: "all", label: "كل الأنواع" },
+      { id: "outer", label: "جواكت وبليزر" },
+      { id: "top", label: "هوديز وتيشيرت وبلوزات" },
+      { id: "dress", label: "فساتين وعبايات" },
+      { id: "bottom", label: "بناطيل وجيب" }
+    ];
+    catBar.innerHTML = catOpts
       .map(
-        (f) =>
-          `<button class="filter-chip ${state.showroomFilter === f.id ? "active" : ""}" data-filter="${f.id}">${f.label}</button>`
+        (c) =>
+          `<button class="filter-chip ${state.catalogCategory === c.id ? "active" : ""}" data-ccat="${c.id}">${c.label}</button>`
       )
       .join("");
-    filterBox.querySelectorAll("[data-filter]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.showroomFilter = btn.dataset.filter;
-        AUDIO.hangerHover();
-        renderShowroom();
+    catBar.querySelectorAll("[data-ccat]").forEach((b) => {
+      b.addEventListener("click", () => {
+        state.catalogCategory = b.dataset.ccat;
+        renderCatalog();
       });
     });
 
     const items = DATA.products.filter(
       (p) =>
-        p.dept === state.showroomDept &&
-        (state.showroomFilter === "all" || p.category === state.showroomFilter)
+        (state.catalogDept === "all" || p.dept === state.catalogDept) &&
+        (state.catalogCategory === "all" || p.category === state.catalogCategory)
     );
 
-    const row = $("#rackItemsRow");
-    row.innerHTML = items
+    const grid = $("#catalogGrid");
+    if (items.length === 0) {
+      grid.innerHTML = `<div class="controls-empty" style="grid-column:1/-1"><p>مفيش منتجات في القسم ده حاليًا — تقدر ترفع منتجاتك من <a href="admin.html" style="color:var(--gold-bright);text-decoration:underline">لوحة القالب</a>.</p></div>`;
+      return;
+    }
+    grid.innerHTML = items
       .map((p) => {
-        const dots = p.colors
+        const dots = (p.colors || [])
           .slice(0, 4)
           .map((c) => `<span style="background:${c.hex}" title="${c.name}"></span>`)
           .join("");
         return `
-          <article class="rack-item-card" draggable="true" data-product-id="${p.id}" title="اضغط للتفاصيل أو اسحب لغرفة البروفة">
-            ${renderProductVisual(p, p.colors[0].hex, { uid: `rkview_${p.id}` })}
-            <span class="rack-quick-try">تفحّص وجرّب</span>
-            <div class="rack-item-tag">
-              <strong>${p.name}</strong>
-              <div class="rack-item-meta">
-                <span>${formatEGP(p.price)}</span>
-                <span class="rack-dots">${dots}</span>
-              </div>
+          <article class="catalog-card" data-product-id="${p.id}">
+            <div class="catalog-thumb">${renderProductVisual(p, p.colors?.[0]?.hex || "#333", { uid: `cat_${p.id}` })}</div>
+            <strong>${p.name}</strong>
+            <div class="catalog-meta">
+              <span>${formatMoney(p.price)}</span>
+              <span class="rack-dots">${dots}</span>
             </div>
+            <small style="color:var(--text-muted);font-size:0.74rem">${deptLabel(p.dept)}</small>
           </article>
         `;
       })
       .join("");
-
-    row.querySelectorAll(".rack-item-card").forEach((card) => {
-      const pid = card.dataset.productId;
-      card.addEventListener("mouseenter", () => AUDIO.hangerHover());
-      card.addEventListener("click", () => openProductModal(pid));
-      card.addEventListener("dragstart", (e) => {
-        e.dataTransfer.setData("text/brova-product", pid);
-        AUDIO.hangerPick();
-      });
+    grid.querySelectorAll("[data-product-id]").forEach((c) => {
+      c.addEventListener("click", () => openProductModal(c.dataset.productId));
     });
   }
 
-  // Fitting Room Drop Zone inside Showroom
-  function initDropZones() {
-    const dropBtn = $("#fittingDropZone");
-    dropBtn.addEventListener("dragover", (e) => {
-      e.preventDefault();
-      dropBtn.classList.add("drag-over");
-    });
-    dropBtn.addEventListener("dragleave", () => dropBtn.classList.remove("drag-over"));
-    dropBtn.addEventListener("drop", (e) => {
-      e.preventDefault();
-      dropBtn.classList.remove("drag-over");
-      const pid = e.dataTransfer.getData("text/brova-product");
-      if (pid) {
-        const p = findProduct(pid);
-        addToFittingRack(p, p.colors[0].hex, p.colors[0].name, p.sizes[Math.min(1, p.sizes.length - 1)]);
-        showToast(`اتنقلت «${p.name}» لغرفة البروفة`);
-      }
-    });
-
-    // Drag & drop image file directly onto mirror
-    const mirrorArea = $("#mirrorCanvasArea");
-    mirrorArea.addEventListener("dragover", (e) => {
-      if (e.dataTransfer.types.includes("Files")) {
-        e.preventDefault();
-        mirrorArea.classList.add("file-drag-over");
-      }
-    });
-    mirrorArea.addEventListener("dragleave", () => mirrorArea.classList.remove("file-drag-over"));
-    mirrorArea.addEventListener("drop", (e) => {
-      e.preventDefault();
-      mirrorArea.classList.remove("file-drag-over");
-      const file = e.dataTransfer.files && e.dataTransfer.files[0];
-      if (file && file.type.startsWith("image/")) {
-        loadUserImageFile(file);
-      }
-    });
+  // ==================== PRODUCT MODAL ====================
+  function openProductModal(productId) {
+    const p = findProduct(productId);
+    if (!p) return;
+    AUDIO.hangerPick();
+    state.modalProduct = p;
+    state.modalColorIdx = 0;
+    state.modalSize = p.sizes?.[Math.min(1, p.sizes.length - 1)] || "M";
+    $("#modalDeptTag").textContent = deptLabel(p.dept);
+    $("#modalProductTitle").textContent = p.name;
+    $("#modalProductPrice").textContent = formatMoney(p.price);
+    $("#modalProductDesc").textContent = p.desc || "";
+    $("#modalMeta").innerHTML = `<strong>الخامة:</strong> ${p.fabric || "—"}<br /><strong>القصّة:</strong> ${p.fit || "—"}`;
+    renderModalSelections();
+    $("#productModal").classList.remove("hidden");
   }
 
-  // Badges
-  function updateBadges() {
-    $("#rackCountBadge").textContent = state.rack.length;
-    $("#dropZoneCount").textContent = state.rack.length;
-    const totalQty = state.bag.reduce((acc, item) => acc + item.qty, 0);
-    $("#bagCountBadge").textContent = totalQty;
-    $("#bagSubtext").textContent = `${totalQty} قطع مختارة`;
+  function renderModalSelections() {
+    const p = state.modalProduct;
+    if (!p) return;
+    const color = p.colors?.[state.modalColorIdx] || { name: "أساسي", hex: "#333" };
+    $("#modalGarmentPreview").innerHTML = renderProductVisual(p, color.hex, {
+      uid: `modal_${p.id}_${state.modalColorIdx}`
+    });
+    const sw = $("#modalSwatches");
+    sw.innerHTML = (p.colors || [])
+      .map(
+        (c, i) =>
+          `<button class="swatch-btn ${i === state.modalColorIdx ? "active" : ""}" style="background:${c.hex}" title="${c.name}" data-cidx="${i}"></button>`
+      )
+      .join("");
+    sw.querySelectorAll("[data-cidx]").forEach((b) =>
+      b.addEventListener("click", () => {
+        state.modalColorIdx = Number(b.dataset.cidx);
+        renderModalSelections();
+      })
+    );
+    const sz = $("#modalSizes");
+    sz.innerHTML = (p.sizes || ["M", "L"])
+      .map(
+        (s) =>
+          `<button class="size-btn ${s === state.modalSize ? "active" : ""}" data-sz="${s}">${s}</button>`
+      )
+      .join("");
+    sz.querySelectorAll("[data-sz]").forEach((b) =>
+      b.addEventListener("click", () => {
+        state.modalSize = b.dataset.sz;
+        renderModalSelections();
+      })
+    );
   }
 
-  // Fitting Rack Operations
+  function closeProductModal() {
+    $("#productModal").classList.add("hidden");
+    state.modalProduct = null;
+  }
+
+  // ==================== FITTING ROOM STUDIO ====================
   function addToFittingRack(product, colorHex, colorName, size) {
     const existing = state.rack.find(
       (r) => r.productId === product.id && r.colorHex === colorHex && r.size === size
@@ -355,81 +441,12 @@
     return existing || state.rack[0];
   }
 
-  // Product Inspection Modal
-  function openProductModal(productId) {
-    const p = findProduct(productId);
-    if (!p) return;
-    AUDIO.hangerPick();
-    state.modalProduct = p;
-    state.modalColorIdx = 0;
-    state.modalSize = p.sizes[Math.min(1, p.sizes.length - 1)];
-
-    $("#modalDeptTag").textContent = DATA.departments[p.dept].title;
-    $("#modalProductTitle").textContent = p.name;
-    $("#modalProductPrice").textContent = formatEGP(p.price);
-    $("#modalProductDesc").textContent = p.desc;
-    $("#modalMeta").innerHTML = `<strong>الخامة:</strong> ${p.fabric}<br /><strong>القصّة:</strong> ${p.fit}`;
-
-    renderModalSelections();
-    $("#productModal").classList.remove("hidden");
-  }
-
-  function renderModalSelections() {
-    const p = state.modalProduct;
-    if (!p) return;
-    const color = p.colors[state.modalColorIdx];
-
-    $("#modalGarmentPreview").innerHTML = renderProductVisual(p, color.hex, {
-      uid: `modal_${p.id}_${state.modalColorIdx}`
-    });
-
-    const sw = $("#modalSwatches");
-    sw.innerHTML = p.colors
-      .map(
-        (c, i) =>
-          `<button class="swatch-btn ${i === state.modalColorIdx ? "active" : ""}" style="background:${c.hex}" title="${c.name}" data-cidx="${i}"></button>`
-      )
-      .join("");
-    sw.querySelectorAll("[data-cidx]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.modalColorIdx = Number(btn.dataset.cidx);
-        renderModalSelections();
-      });
-    });
-
-    const sz = $("#modalSizes");
-    sz.innerHTML = p.sizes
-      .map(
-        (s) =>
-          `<button class="size-btn ${s === state.modalSize ? "active" : ""}" data-sz="${s}">${s}</button>`
-      )
-      .join("");
-    sz.querySelectorAll("[data-sz]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.modalSize = btn.dataset.sz;
-        renderModalSelections();
-      });
-    });
-  }
-
-  function closeProductModal() {
-    $("#productModal").classList.add("hidden");
-    state.modalProduct = null;
-  }
-
-  // Fitting Studio
   function renderFittingStudio() {
     $("#mirrorUserPhoto").src = state.mirrorPhotoURL;
     $("#mirrorBeforePhoto").src = state.mirrorPhotoURL;
     $("#mirrorFrame").className = `mirror-frame light-${state.mirrorLight}`;
-
-    $$(".avatar-chip").forEach((b) =>
-      b.classList.toggle("active", b.dataset.avatar === state.mirrorAvatar)
-    );
-    $$(".light-chip").forEach((b) =>
-      b.classList.toggle("active", b.dataset.light === state.mirrorLight)
-    );
-
+    $$(".avatar-chip").forEach((b) => b.classList.toggle("active", b.dataset.avatar === state.mirrorAvatar));
+    $$(".light-chip").forEach((b) => b.classList.toggle("active", b.dataset.light === state.mirrorLight));
     renderStudioRack();
     renderMirrorLayers();
     renderLayerControls();
@@ -438,7 +455,7 @@
   function renderStudioRack() {
     const list = $("#studioRackList");
     if (state.rack.length === 0) {
-      list.innerHTML = `<div class="controls-empty"><p>الرف فاضي حاليًا. اضغط «+ أضف قطع» أو اختار من أقسام المتجر.</p></div>`;
+      list.innerHTML = `<div class="controls-empty"><p>الرف فاضي حاليًا. اضغط «+ أضف قطع» أو ارجع للمول 3D.</p></div>`;
       return;
     }
     list.innerHTML = state.rack
@@ -448,16 +465,11 @@
         return `
           <div class="studio-rack-item" data-rack-uid="${r.uid}">
             <div class="studio-rack-thumb">${renderProductVisual(p, r.colorHex, { includeHanger: false, uid: `sth_${r.uid}` })}</div>
-            <div class="studio-rack-info">
-              <strong>${p.name}</strong>
-              <small>${r.colorName} • مقاس ${r.size}</small>
-            </div>
-            <button class="remove-rack-x" data-del-rack="${r.uid}" title="إزالة من الرف">×</button>
-          </div>
-        `;
+            <div class="studio-rack-info"><strong>${p.name}</strong><small>${r.colorName} • ${r.size}</small></div>
+            <button class="remove-rack-x" data-del-rack="${r.uid}">×</button>
+          </div>`;
       })
       .join("");
-
     list.querySelectorAll(".studio-rack-item").forEach((el) => {
       el.addEventListener("click", (e) => {
         if (e.target.closest("[data-del-rack]")) return;
@@ -465,7 +477,6 @@
         if (r) addLayerFromRack(r);
       });
     });
-
     list.querySelectorAll("[data-del-rack]").forEach((btn) => {
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -488,8 +499,8 @@
       colorName: rackItem.colorName,
       size: rackItem.size,
       x: 50,
-      y: p.tryOn.y,
-      scale: p.tryOn.scale,
+      y: p.tryOn?.y ?? 45,
+      scale: p.tryOn?.scale ?? 0.76,
       rotate: 0,
       flip: false,
       opacity: 1,
@@ -505,36 +516,22 @@
   function renderMirrorLayers() {
     const container = $("#mirrorGarmentsLayer");
     $("#mirrorStatusHint").classList.toggle("hidden", state.layers.length > 0);
-
     container.innerHTML = state.layers
       .slice()
       .sort((a, b) => a.z - b.z)
       .map((ly) => {
         const p = findProduct(ly.productId);
+        if (!p) return "";
         const flipX = ly.flip ? -1 : 1;
         return `
-          <div
-            class="tryon-item ${ly.id === state.selectedLayerId ? "selected" : ""}"
-            data-layer-id="${ly.id}"
-            style="
-              left:${ly.x}%;
-              top:${ly.y}%;
-              z-index:${ly.z};
-              opacity:${ly.opacity};
-              transform:translate(-50%, -50%) scale(${ly.scale * flipX}, ${ly.scale}) rotate(${ly.rotate}deg);
-            "
-          >
+          <div class="tryon-item ${ly.id === state.selectedLayerId ? "selected" : ""}" data-layer-id="${ly.id}"
+            style="left:${ly.x}%;top:${ly.y}%;z-index:${ly.z};opacity:${ly.opacity};transform:translate(-50%,-50%) scale(${ly.scale * flipX},${ly.scale}) rotate(${ly.rotate}deg);">
             ${renderProductVisual(p, ly.colorHex, { includeHanger: false, uid: `mir_${ly.id}` })}
-            <span class="tryon-resize-handle" data-resize-id="${ly.id}" title="اسحب لتغيير الحجم"></span>
-          </div>
-        `;
+            <span class="tryon-resize-handle"></span>
+          </div>`;
       })
       .join("");
-
-    container.querySelectorAll(".tryon-item").forEach((el) => {
-      bindLayerInteractions(el, el.dataset.layerId);
-    });
-
+    container.querySelectorAll(".tryon-item").forEach((el) => bindLayerInteractions(el, el.dataset.layerId));
     renderActiveLayersMiniList();
   }
 
@@ -544,62 +541,36 @@
       e.stopPropagation();
       const layer = state.layers.find((l) => l.id === layerId);
       if (!layer) return;
-
       state.selectedLayerId = layerId;
-      $$(".tryon-item").forEach((node) => node.classList.toggle("selected", node.dataset.layerId === layerId));
+      $$(".tryon-item").forEach((n) => n.classList.toggle("selected", n.dataset.layerId === layerId));
       renderLayerControls();
-
-      const areaRect = $("#mirrorCanvasArea").getBoundingClientRect();
+      const rect = $("#mirrorCanvasArea").getBoundingClientRect();
       const isResize = e.target.classList.contains("tryon-resize-handle");
-      const startX = e.clientX;
-      const startY = e.clientY;
-      const origX = layer.x;
-      const origY = layer.y;
-      const origScale = layer.scale;
-
+      const sx = e.clientX, sy = e.clientY, ox = layer.x, oy = layer.y, os = layer.scale;
       el.setPointerCapture(e.pointerId);
-
       function onMove(ev) {
         if (isResize) {
-          const delta = (ev.clientY - startY) / 180 + (startX - ev.clientX) / 180;
-          layer.scale = Math.max(0.35, Math.min(2.0, origScale + delta));
+          const delta = (ev.clientY - sy) / 180 + (sx - ev.clientX) / 180;
+          layer.scale = Math.max(0.35, Math.min(1.8, os + delta));
           $("#scaleSlider").value = Math.round(layer.scale * 100);
           $("#scaleVal").textContent = `${Math.round(layer.scale * 100)}%`;
         } else {
-          const dxPct = ((ev.clientX - startX) / areaRect.width) * 100;
-          const dyPct = ((ev.clientY - startY) / areaRect.height) * 100;
-          layer.x = Math.max(8, Math.min(92, origX + dxPct));
-          layer.y = Math.max(8, Math.min(92, origY + dyPct));
+          layer.x = Math.max(8, Math.min(92, ox + ((ev.clientX - sx) / rect.width) * 100));
+          layer.y = Math.max(8, Math.min(92, oy + ((ev.clientY - sy) / rect.height) * 100));
         }
-        const flipX = layer.flip ? -1 : 1;
+        const fx = layer.flip ? -1 : 1;
         el.style.left = `${layer.x}%`;
         el.style.top = `${layer.y}%`;
-        el.style.transform = `translate(-50%, -50%) scale(${layer.scale * flipX}, ${layer.scale}) rotate(${layer.rotate}deg)`;
+        el.style.transform = `translate(-50%,-50%) scale(${layer.scale * fx},${layer.scale}) rotate(${layer.rotate}deg)`;
       }
-
       function onUp() {
         el.releasePointerCapture(e.pointerId);
         el.removeEventListener("pointermove", onMove);
         el.removeEventListener("pointerup", onUp);
       }
-
       el.addEventListener("pointermove", onMove);
       el.addEventListener("pointerup", onUp);
     });
-
-    el.addEventListener(
-      "wheel",
-      (e) => {
-        e.preventDefault();
-        const layer = state.layers.find((l) => l.id === layerId);
-        if (!layer) return;
-        state.selectedLayerId = layerId;
-        layer.scale = Math.max(0.35, Math.min(2.0, layer.scale + (e.deltaY < 0 ? 0.06 : -0.06)));
-        renderMirrorLayers();
-        renderLayerControls();
-      },
-      { passive: false }
-    );
   }
 
   function getSelectedLayer() {
@@ -607,59 +578,53 @@
   }
 
   function renderLayerControls() {
-    const layer = getSelectedLayer();
-    $("#layerControlsEmpty").classList.toggle("hidden", Boolean(layer));
-    $("#layerControlsBody").classList.toggle("hidden", !layer);
-
-    if (!layer) {
+    const ly = getSelectedLayer();
+    $("#layerControlsEmpty").classList.toggle("hidden", Boolean(ly));
+    $("#layerControlsBody").classList.toggle("hidden", !ly);
+    if (!ly) {
       $("#selectedLayerLabel").textContent = "اختار قطعة فوق المرايا لتعديلها";
       return;
     }
-
-    const p = findProduct(layer.productId);
-    $("#selectedLayerLabel").textContent = `${p.name} • ${layer.colorName}`;
-    $("#scaleSlider").value = Math.round(layer.scale * 100);
-    $("#scaleVal").textContent = `${Math.round(layer.scale * 100)}%`;
-    $("#rotateSlider").value = layer.rotate;
-    $("#rotateVal").textContent = `${layer.rotate}°`;
-    $("#opacitySlider").value = Math.round(layer.opacity * 100);
-    $("#opacityVal").textContent = `${Math.round(layer.opacity * 100)}%`;
+    const p = findProduct(ly.productId);
+    $("#selectedLayerLabel").textContent = `${p.name} • ${ly.colorName}`;
+    $("#scaleSlider").value = Math.round(ly.scale * 100);
+    $("#scaleVal").textContent = `${Math.round(ly.scale * 100)}%`;
+    $("#rotateSlider").value = ly.rotate;
+    $("#rotateVal").textContent = `${ly.rotate}°`;
+    $("#opacitySlider").value = Math.round(ly.opacity * 100);
+    $("#opacityVal").textContent = `${Math.round(ly.opacity * 100)}%`;
 
     const sw = $("#layerSwatches");
-    sw.innerHTML = p.colors
+    sw.innerHTML = (p.colors || [])
       .map(
         (c) =>
-          `<button class="swatch-btn ${c.hex === layer.colorHex ? "active" : ""}" style="background:${c.hex}" title="${c.name}" data-hex="${c.hex}" data-name="${c.name}"></button>`
+          `<button class="swatch-btn ${c.hex === ly.colorHex ? "active" : ""}" style="background:${c.hex}" data-hex="${c.hex}" data-name="${c.name}"></button>`
       )
       .join("");
-    sw.querySelectorAll("[data-hex]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        layer.colorHex = btn.dataset.hex;
-        layer.colorName = btn.dataset.name;
+    sw.querySelectorAll("[data-hex]").forEach((b) =>
+      b.addEventListener("click", () => {
+        ly.colorHex = b.dataset.hex;
+        ly.colorName = b.dataset.name;
         renderMirrorLayers();
         renderLayerControls();
-      });
-    });
-
+      })
+    );
     const sz = $("#layerSizes");
-    sz.innerHTML = p.sizes
-      .map(
-        (s) =>
-          `<button class="size-btn ${s === layer.size ? "active" : ""}" data-sz="${s}">${s}</button>`
-      )
+    sz.innerHTML = (p.sizes || ["M", "L"])
+      .map((s) => `<button class="size-btn ${s === ly.size ? "active" : ""}" data-sz="${s}">${s}</button>`)
       .join("");
-    sz.querySelectorAll("[data-sz]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        layer.size = btn.dataset.sz;
+    sz.querySelectorAll("[data-sz]").forEach((b) =>
+      b.addEventListener("click", () => {
+        ly.size = b.dataset.sz;
         renderLayerControls();
-      });
-    });
+      })
+    );
   }
 
   function renderActiveLayersMiniList() {
     const box = $("#activeLayersList");
     if (state.layers.length === 0) {
-      box.innerHTML = `<div style="font-size:0.76rem;color:var(--text-muted)">مفيش طبقات فوق الصورة لسه.</div>`;
+      box.innerHTML = `<div style="font-size:0.74rem;color:var(--text-muted)">مفيش طبقات فوق الصورة لسه.</div>`;
       return;
     }
     box.innerHTML = state.layers
@@ -667,24 +632,18 @@
       .sort((a, b) => b.z - a.z)
       .map((ly) => {
         const p = findProduct(ly.productId);
-        return `
-          <button class="layer-chip-row ${ly.id === state.selectedLayerId ? "active" : ""}" data-pick-ly="${ly.id}">
-            <span>${p.name}</span>
-            <span style="width:12px;height:12px;border-radius:50%;background:${ly.colorHex};border:1px solid #fff5"></span>
-          </button>`;
+        return `<button class="layer-chip-row ${ly.id === state.selectedLayerId ? "active" : ""}" data-pick-ly="${ly.id}"><span>${p.name}</span><span style="width:11px;height:11px;border-radius:50%;background:${ly.colorHex}"></span></button>`;
       })
       .join("");
-
-    box.querySelectorAll("[data-pick-ly]").forEach((b) => {
+    box.querySelectorAll("[data-pick-ly]").forEach((b) =>
       b.addEventListener("click", () => {
         state.selectedLayerId = b.dataset.pickLy;
         renderMirrorLayers();
         renderLayerControls();
-      });
-    });
+      })
+    );
   }
 
-  // Photo Upload & Live Webcam
   function loadUserImageFile(file) {
     const reader = new FileReader();
     reader.onload = () => {
@@ -692,28 +651,23 @@
       state.mirrorAvatar = "custom";
       renderFittingStudio();
       AUDIO.shutter();
-      showToast("تم رفع صورتك بنجاح! دلوقتي اختار أي قطعة وجرّبها");
+      showToast("تم رفع صورتك بنجاح!");
     };
     reader.readAsDataURL(file);
   }
 
   async function openCameraModal() {
     $("#cameraModal").classList.remove("hidden");
-    const errEl = $("#cameraError");
-    errEl.classList.add("hidden");
+    $("#cameraError").classList.add("hidden");
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "user", width: { ideal: 720 }, height: { ideal: 960 } },
-        audio: false
-      });
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
       state.cameraStream = stream;
       $("#cameraVideo").srcObject = stream;
-    } catch (err) {
-      errEl.textContent = "تعذر تشغيل الكاميرا حاليًا — اتأكد من السماح بالوصول للكاميرا أو استخدم زر «ارفع صورتك».";
-      errEl.classList.remove("hidden");
+    } catch (_) {
+      $("#cameraError").textContent = "تعذر تشغيل الكاميرا — تقدر تستخدم زر «ارفع صورتك».";
+      $("#cameraError").classList.remove("hidden");
     }
   }
-
   function closeCameraModal() {
     $("#cameraModal").classList.add("hidden");
     if (state.cameraStream) {
@@ -721,32 +675,29 @@
       state.cameraStream = null;
     }
   }
-
   function captureCameraPhoto() {
-    const video = $("#cameraVideo");
-    if (!video.videoWidth) return;
-    const canvas = document.createElement("canvas");
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    const ctx = canvas.getContext("2d");
-    ctx.translate(canvas.width, 0);
+    const v = $("#cameraVideo");
+    if (!v.videoWidth) return;
+    const c = document.createElement("canvas");
+    c.width = v.videoWidth;
+    c.height = v.videoHeight;
+    const ctx = c.getContext("2d");
+    ctx.translate(c.width, 0);
     ctx.scale(-1, 1);
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    state.mirrorPhotoURL = canvas.toDataURL("image/jpeg", 0.92);
+    ctx.drawImage(v, 0, 0, c.width, c.height);
+    state.mirrorPhotoURL = c.toDataURL("image/jpeg", 0.92);
     state.mirrorAvatar = "custom";
     AUDIO.shutter();
     closeCameraModal();
     renderFittingStudio();
-    showToast("لقطة ممتازة! ابدأ جرّب الملابس دلوقتي");
   }
 
-  // Export final Try-On PNG using Canvas
   function loadImage(src) {
-    return new Promise((resolve, reject) => {
+    return new Promise((res, rej) => {
       const img = new Image();
       img.crossOrigin = "anonymous";
-      img.onload = () => resolve(img);
-      img.onerror = reject;
+      img.onload = () => res(img);
+      img.onerror = rej;
       img.src = src;
     });
   }
@@ -760,43 +711,23 @@
     canvas.width = outW;
     canvas.height = outH;
     const ctx = canvas.getContext("2d");
-
-    const filterMap = {
-      studio: "contrast(1.03) brightness(1.02)",
-      warm: "sepia(0.16) saturate(1.12) brightness(1.03)",
-      day: "brightness(1.08) contrast(0.98) saturate(1.06)",
-      cinema: "contrast(1.14) saturate(0.92) brightness(0.92)"
-    };
-    ctx.filter = filterMap[state.mirrorLight] || "none";
-
     try {
-      const baseImg = await loadImage(state.mirrorPhotoURL);
-      // Cover-fit draw
-      const ir = baseImg.width / baseImg.height;
-      const cr = outW / outH;
-      let dw = outW, dh = outH, dx = 0, dy = 0;
-      if (ir > cr) {
-        dw = outH * ir;
-        dx = (outW - dw) / 2;
-      } else {
-        dh = outW / ir;
-        dy = 0;
-      }
-      ctx.drawImage(baseImg, dx, dy, dw, dh);
+      const base = await loadImage(state.mirrorPhotoURL);
+      const ir = base.width / base.height, cr = outW / outH;
+      let dw = outW, dh = outH, dx = 0;
+      if (ir > cr) { dw = outH * ir; dx = (outW - dw) / 2; }
+      else { dh = outW / ir; }
+      ctx.drawImage(base, dx, 0, dw, dh);
     } catch (_) {
       ctx.fillStyle = "#dfe4ea";
       ctx.fillRect(0, 0, outW, outH);
     }
-
-    ctx.filter = "none";
-    const scaleFactor = outW / Math.max(1, areaRect.width);
-    const sorted = state.layers.slice().sort((a, b) => a.z - b.z);
-    for (const ly of sorted) {
+    const sf = outW / Math.max(1, areaRect.width);
+    for (const ly of state.layers.slice().sort((a, b) => a.z - b.z)) {
       const p = findProduct(ly.productId);
-      const customSrc = p.imageDataURL || p.imageUrl;
-      const img = await loadImage(customSrc || G.getDataURL(p, ly.colorHex));
-      const w = 210 * ly.scale * scaleFactor;
-      const h = 244 * ly.scale * scaleFactor;
+      if (!p) continue;
+      const img = await loadImage(p.imageDataURL || p.imageUrl || G.getDataURL(p, ly.colorHex));
+      const w = 210 * ly.scale * sf, h = 244 * ly.scale * sf;
       ctx.save();
       ctx.globalAlpha = ly.opacity;
       ctx.translate((ly.x / 100) * outW, (ly.y / 100) * outH);
@@ -805,15 +736,12 @@
       ctx.drawImage(img, -w / 2, -h / 2, w, h);
       ctx.restore();
     }
-
-    // Subtle Atelier Watermark
-    ctx.fillStyle = "rgba(15,17,22,0.68)";
-    ctx.fillRect(outW - 220, outH - 52, 204, 38);
+    ctx.fillStyle = "rgba(15,17,22,0.72)";
+    ctx.fillRect(outW - 224, outH - 50, 208, 36);
     ctx.fillStyle = "#f0d091";
-    ctx.font = "bold 18px Cairo, Arial, sans-serif";
+    ctx.font = "bold 17px Cairo, Tahoma, sans-serif";
     ctx.textAlign = "right";
-    ctx.fillText("بروفة | Brova Atelier", outW - 28, outH - 27);
-
+    ctx.fillText(`${DATA.settings.storeName} | Virtual Mall`, outW - 26, outH - 26);
     const a = document.createElement("a");
     a.href = canvas.toDataURL("image/png");
     a.download = `brova-look-${Date.now()}.png`;
@@ -821,125 +749,72 @@
     showToast("تم حفظ صورتك بالإطلالة الجديدة!");
   }
 
-  // Quick Catalog Modal inside Fitting Room
   function renderQuickCatalog() {
-    const items = DATA.products.filter(
-      (p) => state.quickDept === "all" || p.dept === state.quickDept
-    );
+    const items = DATA.products.filter((p) => state.quickDept === "all" || p.dept === state.quickDept);
     $("#quickCatalogGrid").innerHTML = items
       .map(
-        (p) => `
-          <button class="quick-item-card" data-qadd="${p.id}">
-            ${renderProductVisual(p, p.colors[0].hex, { includeHanger: false, uid: `q_${p.id}` })}
-            <strong>${p.name}</strong>
-            <small>${formatEGP(p.price)}</small>
-          </button>
-        `
+        (p) =>
+          `<button class="quick-item-card" data-qadd="${p.id}">${renderProductVisual(p, p.colors?.[0]?.hex || "#333", { includeHanger: false, uid: `q_${p.id}` })}<strong>${p.name}</strong><small>${formatMoney(p.price)}</small></button>`
       )
       .join("");
-    $("#quickCatalogGrid")
-      .querySelectorAll("[data-qadd]")
-      .forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const p = findProduct(btn.dataset.qadd);
-          const rk = addToFittingRack(
-            p,
-            p.colors[0].hex,
-            p.colors[0].name,
-            p.sizes[Math.min(1, p.sizes.length - 1)]
-          );
-          addLayerFromRack(rk);
-          renderStudioRack();
-          $("#quickCatalogModal").classList.add("hidden");
-        });
-      });
+    $("#quickCatalogGrid").querySelectorAll("[data-qadd]").forEach((btn) =>
+      btn.addEventListener("click", () => {
+        const p = findProduct(btn.dataset.qadd);
+        const rk = addToFittingRack(p, p.colors?.[0]?.hex || "#333", p.colors?.[0]?.name || "أساسي", p.sizes?.[0] || "M");
+        addLayerFromRack(rk);
+        renderStudioRack();
+        $("#quickCatalogModal").classList.add("hidden");
+      })
+    );
   }
 
-  // Shopping Bag & Checkout
+  // ==================== BAG & CHECKOUT ====================
   function addToBag(product, colorHex, colorName, size) {
     const key = `${product.id}_${colorHex}_${size}`;
-    const existing = state.bag.find((item) => item.key === key);
-    if (existing) {
-      existing.qty += 1;
-    } else {
-      state.bag.push({ key, productId: product.id, colorHex, colorName, size, qty: 1 });
-    }
+    const ex = state.bag.find((i) => i.key === key);
+    if (ex) ex.qty += 1;
+    else state.bag.push({ key, productId: product.id, colorHex, colorName, size, qty: 1 });
     AUDIO.success();
     saveStorage();
     updateBadges();
-    showToast(`اتضافت «${product.name}» لسلة المشتريات`);
+    showToast(`اتضافت «${product.name}» للسلة`);
   }
 
   function renderBag() {
     const list = $("#bagItemsList");
     if (state.bag.length === 0) {
-      list.innerHTML = `<div class="controls-empty"><div class="empty-icon">🛍️</div><p>سلتك فاضية حاليًا — اتفرّج في الأقسام واختار قطعك المفضلة.</p></div>`;
+      list.innerHTML = `<div class="controls-empty"><div class="empty-icon">🛍️</div><p>سلتك فاضية حاليًا — اتمشّى في المول واختار قطعك.</p></div>`;
     } else {
       list.innerHTML = state.bag
-        .map((item) => {
-          const p = findProduct(item.productId);
+        .map((it) => {
+          const p = findProduct(it.productId);
           if (!p) return "";
-          return `
-            <div class="bag-item-row">
-              <div class="bag-item-thumb">${renderProductVisual(p, item.colorHex, { includeHanger: false, uid: `bg_${item.key}` })}</div>
-              <div class="bag-item-body">
-                <strong>${p.name}</strong>
-                <div class="bag-item-meta">${item.colorName} • مقاس ${item.size}</div>
-                <div class="bag-item-actions">
-                  <div class="qty-box">
-                    <button data-qty-dec="${item.key}">−</button>
-                    <span>${item.qty}</span>
-                    <button data-qty-inc="${item.key}">+</button>
-                  </div>
-                  <strong>${formatEGP(p.price * item.qty)}</strong>
-                </div>
-              </div>
-            </div>
-          `;
+          return `<div class="bag-item-row"><div class="bag-item-thumb">${renderProductVisual(p, it.colorHex, { includeHanger: false, uid: `bg_${it.key}` })}</div><div class="bag-item-body"><strong>${p.name}</strong><div class="bag-item-meta">${it.colorName} • ${it.size}</div><div class="bag-item-actions"><div class="qty-box"><button data-dec="${it.key}">−</button><span>${it.qty}</span><button data-inc="${it.key}">+</button></div><strong>${formatMoney(p.price * it.qty)}</strong></div></div></div>`;
         })
         .join("");
-
-      list.querySelectorAll("[data-qty-inc]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const it = state.bag.find((i) => i.key === btn.dataset.qtyInc);
+      list.querySelectorAll("[data-inc]").forEach((b) =>
+        b.addEventListener("click", () => {
+          const it = state.bag.find((i) => i.key === b.dataset.inc);
           if (it) it.qty += 1;
-          saveStorage();
-          updateBadges();
-          renderBag();
-        });
-      });
-
-      list.querySelectorAll("[data-qty-dec]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const idx = state.bag.findIndex((i) => i.key === btn.dataset.qtyDec);
-          if (idx > -1) {
-            state.bag[idx].qty -= 1;
-            if (state.bag[idx].qty <= 0) state.bag.splice(idx, 1);
-          }
-          saveStorage();
-          updateBadges();
-          renderBag();
-        });
-      });
+          saveStorage(); updateBadges(); renderBag();
+        })
+      );
+      list.querySelectorAll("[data-dec]").forEach((b) =>
+        b.addEventListener("click", () => {
+          const idx = state.bag.findIndex((i) => i.key === b.dataset.dec);
+          if (idx > -1) { state.bag[idx].qty -= 1; if (state.bag[idx].qty <= 0) state.bag.splice(idx, 1); }
+          saveStorage(); updateBadges(); renderBag();
+        })
+      );
     }
-
-    const subtotal = state.bag.reduce((sum, it) => {
-      const p = findProduct(it.productId);
-      return sum + (p ? p.price * it.qty : 0);
-    }, 0);
-    const shipping = subtotal === 0 || subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_FEE;
-    const total = subtotal + shipping;
-    const pct = Math.min(100, (subtotal / FREE_SHIPPING_THRESHOLD) * 100);
-
-    $("#shippingMeterFill").style.width = `${pct}%`;
+    const sub = state.bag.reduce((s, it) => s + (findProduct(it.productId)?.price || 0) * it.qty, 0);
+    const ship = sub === 0 || sub >= FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_FEE;
+    $("#shippingMeterFill").style.width = `${Math.min(100, (sub / Math.max(1, FREE_SHIPPING_THRESHOLD)) * 100)}%`;
     $("#shippingMeterText").textContent =
-      subtotal >= FREE_SHIPPING_THRESHOLD
-        ? "مبروك! حصلت على شحن مجاني 🎉"
-        : `ضيف قطع بقيمة ${formatEGP(FREE_SHIPPING_THRESHOLD - subtotal)} علشان الشحن يبقى مجاني`;
-
-    $("#bagSubtotal").textContent = formatEGP(subtotal);
-    $("#bagShipping").textContent = shipping === 0 ? "مجاني" : formatEGP(shipping);
-    $("#bagTotal").textContent = formatEGP(total);
+      sub >= FREE_SHIPPING_THRESHOLD ? "مبروك! حصلت على شحن مجاني 🎉" : `ضيف بقيمة ${formatMoney(FREE_SHIPPING_THRESHOLD - sub)} للشحن المجاني`;
+    $("#bagSubtotal").textContent = formatMoney(sub);
+    $("#bagShipping").textContent = ship === 0 ? "مجاني" : formatMoney(ship);
+    $("#bagTotal").textContent = formatMoney(sub + ship);
     $("#proceedCheckoutBtn").disabled = state.bag.length === 0;
   }
 
@@ -952,96 +827,75 @@
     $("#bagBackdrop").classList.remove("hidden");
     $("#bagDrawer").classList.remove("hidden");
   }
-
   function closeBag() {
     $("#bagBackdrop").classList.add("hidden");
     $("#bagDrawer").classList.add("hidden");
   }
 
-  // Event Wiring
   function bindEvents() {
-    $$("[data-nav]").forEach((el) => {
-      el.addEventListener("click", () => navigateTo(el.dataset.nav));
+    $$("[data-mode]").forEach((el) => el.addEventListener("click", () => switchMode(el.dataset.mode)));
+
+    $("#enterMallBtn").addEventListener("click", () => {
+      $("#entranceOverlay").classList.add("hidden");
+      if (world && world.supported) world.enterStoreNow();
     });
 
-    // Sound toggle
-    const syncSoundIcons = () => {
+    const syncSound = () => {
       $("#soundIconOn").classList.toggle("hidden", !AUDIO.isEnabled());
       $("#soundIconOff").classList.toggle("hidden", AUDIO.isEnabled());
     };
-    syncSoundIcons();
+    syncSound();
     $("#soundToggleBtn").addEventListener("click", () => {
       AUDIO.toggle();
-      syncSoundIcons();
+      syncSound();
       saveStorage();
-      showToast(AUDIO.isEnabled() ? "المؤثرات الصوتية شغالة" : "تم كتم الصوت");
     });
 
-    // Product modal actions
     $("#closeProductModal").addEventListener("click", closeProductModal);
-    $("#productModal").addEventListener("click", (e) => {
-      if (e.target.id === "productModal") closeProductModal();
-    });
-
+    $("#productModal").addEventListener("click", (e) => { if (e.target.id === "productModal") closeProductModal(); });
     $("#modalTryNowBtn").addEventListener("click", () => {
-      const p = state.modalProduct;
-      if (!p) return;
-      const color = p.colors[state.modalColorIdx];
-      const rk = addToFittingRack(p, color.hex, color.name, state.modalSize);
+      const p = state.modalProduct; if (!p) return;
+      const c = p.colors?.[state.modalColorIdx] || { name: "أساسي", hex: "#333" };
+      const rk = addToFittingRack(p, c.hex, c.name, state.modalSize);
       closeProductModal();
-      navigateTo("fitting");
-      setTimeout(() => addLayerFromRack(rk), 220);
+      switchMode("fitting");
+      setTimeout(() => addLayerFromRack(rk), 160);
     });
-
     $("#modalAddBagBtn").addEventListener("click", () => {
-      const p = state.modalProduct;
-      if (!p) return;
-      const color = p.colors[state.modalColorIdx];
-      addToBag(p, color.hex, color.name, state.modalSize);
+      const p = state.modalProduct; if (!p) return;
+      const c = p.colors?.[state.modalColorIdx] || { name: "أساسي", hex: "#333" };
+      addToBag(p, c.hex, c.name, state.modalSize);
       closeProductModal();
     });
 
-    // Fitting room toolbar
     $("#photoUploadInput").addEventListener("change", (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (file) loadUserImageFile(file);
+      const f = e.target.files?.[0];
+      if (f) loadUserImageFile(f);
     });
-
-    $$(".avatar-chip").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.mirrorAvatar = btn.dataset.avatar;
+    $$(".avatar-chip").forEach((b) =>
+      b.addEventListener("click", () => {
+        state.mirrorAvatar = b.dataset.avatar;
         state.mirrorPhotoURL = G.getAvatarDataURL(state.mirrorAvatar);
         renderFittingStudio();
-      });
-    });
-
-    $$(".light-chip").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.mirrorLight = btn.dataset.light;
-        renderFittingStudio();
-      });
-    });
-
+      })
+    );
+    $$(".light-chip").forEach((b) =>
+      b.addEventListener("click", () => { state.mirrorLight = b.dataset.light; renderFittingStudio(); })
+    );
     $("#openCameraBtn").addEventListener("click", openCameraModal);
     $("#closeCameraModal").addEventListener("click", closeCameraModal);
     $("#captureCameraBtn").addEventListener("click", captureCameraPhoto);
 
-    $("#openCatalogQuickBtn").addEventListener("click", () => {
-      renderQuickCatalog();
-      $("#quickCatalogModal").classList.remove("hidden");
-    });
-    $("#closeQuickCatalogModal").addEventListener("click", () => {
-      $("#quickCatalogModal").classList.add("hidden");
-    });
-    $$("#quickDeptTabs [data-qdept]").forEach((b) => {
+    $("#openCatalogQuickBtn").addEventListener("click", () => { renderQuickCatalog(); $("#quickCatalogModal").classList.remove("hidden"); });
+    $("#closeQuickCatalogModal").addEventListener("click", () => $("#quickCatalogModal").classList.add("hidden"));
+    $$("#quickDeptTabs [data-qdept]").forEach((b) =>
       b.addEventListener("click", () => {
         state.quickDept = b.dataset.qdept;
         $$("#quickDeptTabs [data-qdept]").forEach((x) => x.classList.toggle("active", x === b));
         renderQuickCatalog();
-      });
-    });
+      })
+    );
 
-    // Compare Before/After
     $("#compareToggleBtn").addEventListener("click", () => {
       state.comparing = !state.comparing;
       $("#beforeAfterLayer").classList.toggle("hidden", !state.comparing);
@@ -1052,160 +906,70 @@
     $("#beforeAfterSlider").addEventListener("input", (e) => {
       $("#beforeAfterLayer").style.width = `${100 - Number(e.target.value)}%`;
     });
-
-    $("#clearMirrorBtn").addEventListener("click", () => {
-      state.layers = [];
-      state.selectedLayerId = null;
-      renderMirrorLayers();
-      renderLayerControls();
-    });
-
+    $("#clearMirrorBtn").addEventListener("click", () => { state.layers = []; state.selectedLayerId = null; renderMirrorLayers(); renderLayerControls(); });
     $("#addOutfitToBagBtn").addEventListener("click", () => {
-      if (state.layers.length === 0) {
-        showToast("ضيف قطعة واحدة على الأقل فوق المرايا الأول");
-        return;
-      }
-      state.layers.forEach((ly) => {
-        const p = findProduct(ly.productId);
-        if (p) addToBag(p, ly.colorHex, ly.colorName, ly.size);
-      });
+      if (state.layers.length === 0) return showToast("ضيف قطعة فوق المرايا الأول");
+      state.layers.forEach((ly) => { const p = findProduct(ly.productId); if (p) addToBag(p, ly.colorHex, ly.colorName, ly.size); });
       openBag();
     });
-
     $("#downloadLookBtn").addEventListener("click", downloadLookPNG);
 
-    // Layer sliders & buttons
     $("#scaleSlider").addEventListener("input", (e) => {
-      const ly = getSelectedLayer();
-      if (!ly) return;
-      ly.scale = Number(e.target.value) / 100;
-      $("#scaleVal").textContent = `${e.target.value}%`;
-      renderMirrorLayers();
+      const ly = getSelectedLayer(); if (!ly) return;
+      ly.scale = Number(e.target.value) / 100; $("#scaleVal").textContent = `${e.target.value}%`; renderMirrorLayers();
     });
     $("#rotateSlider").addEventListener("input", (e) => {
-      const ly = getSelectedLayer();
-      if (!ly) return;
-      ly.rotate = Number(e.target.value);
-      $("#rotateVal").textContent = `${e.target.value}°`;
-      renderMirrorLayers();
+      const ly = getSelectedLayer(); if (!ly) return;
+      ly.rotate = Number(e.target.value); $("#rotateVal").textContent = `${e.target.value}°`; renderMirrorLayers();
     });
     $("#opacitySlider").addEventListener("input", (e) => {
-      const ly = getSelectedLayer();
-      if (!ly) return;
-      ly.opacity = Number(e.target.value) / 100;
-      $("#opacityVal").textContent = `${e.target.value}%`;
-      renderMirrorLayers();
+      const ly = getSelectedLayer(); if (!ly) return;
+      ly.opacity = Number(e.target.value) / 100; $("#opacityVal").textContent = `${e.target.value}%`; renderMirrorLayers();
     });
-    $("#flipLayerBtn").addEventListener("click", () => {
-      const ly = getSelectedLayer();
-      if (!ly) return;
-      ly.flip = !ly.flip;
-      renderMirrorLayers();
-    });
-    $("#bringFrontBtn").addEventListener("click", () => {
-      const ly = getSelectedLayer();
-      if (!ly) return;
-      ly.z = ++state.zCounter;
-      renderMirrorLayers();
-    });
-    $("#sendBackBtn").addEventListener("click", () => {
-      const ly = getSelectedLayer();
-      if (!ly) return;
-      ly.z = Math.max(1, Math.min(...state.layers.map((x) => x.z)) - 1);
-      renderMirrorLayers();
-    });
+    $("#flipLayerBtn").addEventListener("click", () => { const ly = getSelectedLayer(); if (ly) { ly.flip = !ly.flip; renderMirrorLayers(); } });
+    $("#bringFrontBtn").addEventListener("click", () => { const ly = getSelectedLayer(); if (ly) { ly.z = ++state.zCounter; renderMirrorLayers(); } });
+    $("#sendBackBtn").addEventListener("click", () => { const ly = getSelectedLayer(); if (ly) { ly.z = Math.max(1, Math.min(...state.layers.map((x) => x.z)) - 1); renderMirrorLayers(); } });
     $("#centerLayerBtn").addEventListener("click", () => {
-      const ly = getSelectedLayer();
-      if (!ly) return;
-      const p = findProduct(ly.productId);
-      ly.x = 50;
-      ly.y = p.tryOn.y;
-      ly.rotate = 0;
-      renderMirrorLayers();
-      renderLayerControls();
+      const ly = getSelectedLayer(); if (!ly) return;
+      const p = findProduct(ly.productId); ly.x = 50; ly.y = p.tryOn?.y ?? 45; ly.rotate = 0; renderMirrorLayers(); renderLayerControls();
     });
-    $("#addSelectedLayerToBagBtn").addEventListener("click", () => {
-      const ly = getSelectedLayer();
-      if (!ly) return;
-      const p = findProduct(ly.productId);
-      addToBag(p, ly.colorHex, ly.colorName, ly.size);
-    });
+    $("#addSelectedLayerToBagBtn").addEventListener("click", () => { const ly = getSelectedLayer(); if (ly) addToBag(findProduct(ly.productId), ly.colorHex, ly.colorName, ly.size); });
     $("#removeLayerBtn").addEventListener("click", () => {
       state.layers = state.layers.filter((l) => l.id !== state.selectedLayerId);
       state.selectedLayerId = state.layers[state.layers.length - 1]?.id || null;
-      renderMirrorLayers();
-      renderLayerControls();
+      renderMirrorLayers(); renderLayerControls();
     });
 
-    // Click empty mirror canvas to deselect
-    $("#mirrorCanvasArea").addEventListener("pointerdown", (e) => {
-      if (e.target.id === "mirrorCanvasArea" || e.target.id === "mirrorGarmentsLayer") {
-        state.selectedLayerId = null;
-        renderMirrorLayers();
-        renderLayerControls();
-      }
-    });
-
-    // Bag Drawer
     $("#openBagBtn").addEventListener("click", openBag);
     $("#closeBagBtn").addEventListener("click", closeBag);
     $("#bagBackdrop").addEventListener("click", closeBag);
-
     $("#proceedCheckoutBtn").addEventListener("click", () => {
-      $("#bagCheckoutArea").classList.add("hidden");
-      $("#bagItemsList").classList.add("hidden");
-      $("#checkoutForm").classList.remove("hidden");
+      $("#bagCheckoutArea").classList.add("hidden"); $("#bagItemsList").classList.add("hidden"); $("#checkoutForm").classList.remove("hidden");
     });
-
     $("#backToBagBtn").addEventListener("click", () => {
-      $("#checkoutForm").classList.add("hidden");
-      $("#bagCheckoutArea").classList.remove("hidden");
-      $("#bagItemsList").classList.remove("hidden");
+      $("#checkoutForm").classList.add("hidden"); $("#bagCheckoutArea").classList.remove("hidden"); $("#bagItemsList").classList.remove("hidden");
     });
-
     $("#checkoutForm").addEventListener("submit", (e) => {
       e.preventDefault();
-      const name = $("#custName").value.trim();
-      const phone = $("#custPhone").value.trim();
-      const city = $("#custCity").value;
+      const name = $("#custName").value.trim(), phone = $("#custPhone").value.trim(), city = $("#custCity").value;
       const method = document.querySelector("input[name='payMethod']:checked").value;
       const code = `BRV-${Math.floor(1000 + Math.random() * 9000)}`;
-      const orderSummary = state.bag
-        .map((it) => {
-          const p = findProduct(it.productId);
-          return p ? `${p.name} (${it.colorName} / ${it.size}) ×${it.qty}` : "";
-        })
-        .filter(Boolean)
-        .join("، ");
+      const summary = state.bag.map((it) => `${findProduct(it.productId)?.name} (${it.colorName}/${it.size}) ×${it.qty}`).join("، ");
       const wa = (DATA.settings.whatsapp || "").replace(/[^\d]/g, "");
-      $("#receiptOrderCode").textContent = `رقم الطلب التجريبي: #${code}`;
-      $("#receiptDetails").innerHTML = `شكرًا يا ${name}! تم تسجيل طلب محاكاة للتوصيل إلى ${city} (${method}).${
-        wa
-          ? `<br /><br /><a href="https://wa.me/${wa}?text=${encodeURIComponent(
-              `طلب جديد #${code}\nالاسم: ${name}\nالموبايل: ${phone}\nالمحافظة: ${city}\nالدفع: ${method}\nالمنتجات: ${orderSummary}`
-            )}" target="_blank" rel="noopener" style="color:var(--gold-bright);font-weight:700;text-decoration:underline;">ابعت الطلب فورًا على واتساب المتجر</a>`
-          : ""
+      $("#receiptOrderCode").textContent = `رقم الطلب: #${code}`;
+      $("#receiptDetails").innerHTML = `شكرًا يا ${name}! تم تسجيل طلبك للتوصيل إلى ${city} (${method}).${
+        wa ? `<br /><br /><a href="https://wa.me/${wa}?text=${encodeURIComponent(`طلب #${code}\nالاسم: ${name}\nالموبايل: ${phone}\nالمحافظة: ${city}\nالدفع: ${method}\n${summary}`)}" target="_blank" rel="noopener" style="color:var(--gold-bright);text-decoration:underline;font-weight:700">ابعت الطلب على واتساب المتجر</a>` : ""
       }`;
-      state.bag = [];
-      saveStorage();
-      updateBadges();
-      AUDIO.success();
-      $("#checkoutForm").classList.add("hidden");
-      $("#orderReceipt").classList.remove("hidden");
+      state.bag = []; saveStorage(); updateBadges(); AUDIO.success();
+      $("#checkoutForm").classList.add("hidden"); $("#orderReceipt").classList.remove("hidden");
     });
-
-    $("#finishReceiptBtn").addEventListener("click", () => {
-      closeBag();
-      navigateTo("lobby");
-    });
+    $("#finishReceiptBtn").addEventListener("click", () => { closeBag(); switchMode("world"); });
   }
 
   // Boot
   applyBranding();
   loadStorage();
-  renderLobbyPreviews();
   updateBadges();
   bindEvents();
-  initDropZones();
-  initParallax();
+  initWorld3D();
 })();

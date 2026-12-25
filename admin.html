@@ -3,125 +3,97 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>لوحة القالب ورفع البيانات — متجر الملابس</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap"
-    rel="stylesheet"
-  />
+  <title>لوحة القالب المرنة — تحكم في كل تفاصيل المول الافتراضي</title>
   <link rel="stylesheet" href="admin.css" />
 </head>
 <body>
   <header class="admin-topbar">
     <div class="admin-brand">
-      <span class="brand-badge">Template</span>
+      <span class="brand-badge">Flexible Template</span>
       <div>
-        <h1>لوحة القالب ورفع البيانات</h1>
-        <p>ارفع منتجاتك وصورك وعدّل اسم وألوان المتجر بنفسك بدون كتابة كود</p>
+        <h1>لوحة القالب المرنة ورفع البيانات</h1>
+        <p>عدّل الهوية، أسماء وألوان الـ 5 ممرات/أقسام، المنتجات، الصور ومكانها في المرايا — بدون كود!</p>
       </div>
     </div>
     <div class="admin-top-actions">
-      <a href="index.html" class="btn btn-outline">👁️ معاينة المتجر</a>
-      <button id="exportStoreJsBtn" class="btn btn-gold">⬇️ تنزيل store-data.js للرفع على Firebase</button>
+      <a href="index.html" class="btn btn-outline">🚶 معاينة المول الـ 3D</a>
+      <button id="exportStoreJsBtn" class="btn btn-gold">⬇️ تنزيل store-data.js (لـ GitHub / Firebase)</button>
     </div>
   </header>
 
   <main class="admin-layout">
-    <!-- Left Column: Store Branding Settings + Data Export/Import -->
+    <!-- Left Sidebar -->
     <aside class="admin-sidebar">
       <section class="card">
-        <h2>1. إعدادات هوية المتجر</h2>
+        <h2>1. هوية المتجر</h2>
         <form id="settingsForm" class="form-stack">
-          <label>
-            اسم المتجر
-            <input type="text" id="setStoreName" placeholder="مثال: بروفة" required />
-          </label>
-          <label>
-            الاسم الفرعي (إنجليزي أو شعار قصير)
-            <input type="text" id="setStoreSub" placeholder="BROVA ATELIER" />
-          </label>
-          <label>
-            العنوان الرئيسي في البوابة
-            <input type="text" id="setHeroTitle" />
-          </label>
-          <label>
-            الوصف المختصر في البوابة
-            <textarea id="setHeroDesc" rows="2"></textarea>
-          </label>
+          <label>اسم المتجر<input type="text" id="setStoreName" required /></label>
+          <label>الشعار الفرعي (إنجليزي)<input type="text" id="setStoreSub" /></label>
+          <label>العنوان الرئيسي عند المدخل<input type="text" id="setHeroTitle" /></label>
+          <label>وصف البداية<textarea id="setHeroDesc" rows="2"></textarea></label>
           <div class="row-2">
-            <label>
-              العملة
-              <input type="text" id="setCurrency" placeholder="ج.م" />
-            </label>
-            <label>
-              اللون الرئيسي
-              <input type="color" id="setAccent" value="#dab36c" />
-            </label>
+            <label>العملة<input type="text" id="setCurrency" /></label>
+            <label>اللون الذهبي الرئيسي<input type="color" id="setAccent" value="#dab36c" /></label>
           </div>
           <div class="row-2">
-            <label>
-              سعر الشحن
-              <input type="number" id="setShippingFee" min="0" value="60" />
-            </label>
-            <label>
-              حد الشحن المجاني
-              <input type="number" id="setFreeThreshold" min="0" value="1500" />
-            </label>
+            <label>سعر الشحن<input type="number" id="setShippingFee" min="0" /></label>
+            <label>حد الشحن المجاني<input type="number" id="setFreeThreshold" min="0" /></label>
           </div>
-          <label>
-            رقم الواتساب للطلبات (اختياري)
-            <input type="tel" id="setWhatsapp" placeholder="2010xxxxxxxx" />
-          </label>
-          <button type="submit" class="btn btn-gold full">حفظ إعدادات المتجر</button>
+          <label>رقم الواتساب للطلبات (اختياري)<input type="tel" id="setWhatsapp" placeholder="2010xxxxxxxx" /></label>
+          <button type="submit" class="btn btn-gold full">حفظ هوية المتجر</button>
         </form>
       </section>
 
       <section class="card">
-        <h2>2. حفظ واستيراد البيانات (JSON)</h2>
-        <p class="card-note">تقدر تاخد نسخة احتياطية من منتجاتك أو تستورد ملف بيانات جاهز مرة واحدة.</p>
+        <h2>2. نسخ احتياطي واستيراد</h2>
+        <p class="card-note">تقدر تحفظ كل بياناتك كملف JSON أو ترفعه في أي وقت أو تبدأ بقالب فاضي تمامًا.</p>
         <div class="btn-stack">
           <button id="exportJsonBtn" class="btn btn-outline full">تصدير template-data.json</button>
           <label class="btn btn-outline full file-label">
             استيراد ملف JSON
             <input type="file" id="importJsonInput" accept="application/json,.json" hidden />
           </label>
-          <button id="clearAllProductsBtn" class="btn btn-danger-outline full">تفريغ كل المنتجات (للبداية على نظافة)</button>
-          <button id="resetDemoBtn" class="btn btn-ghost full">استرجاع المنتجات التجريبية</button>
+          <button id="clearAllProductsBtn" class="btn btn-danger-outline full">تفريغ المنتجات (بداية من الصفر)</button>
+          <button id="resetDemoBtn" class="btn btn-ghost full">استرجاع القالب الافتراضي</button>
         </div>
       </section>
     </aside>
 
-    <!-- Right Column: Add / Edit Product + Current Products Table -->
+    <!-- Right Main Workspace -->
     <div class="admin-main">
+      <!-- Editable 5 Departments / Corridors -->
       <section class="card">
         <div class="card-head">
-          <h2 id="productFormTitle">3. إضافة منتج جديد للقالب</h2>
+          <h2>3. تعديل أسماء وألوان الـ 5 أقسام والممرات</h2>
+          <button type="button" id="saveDeptsBtn" class="btn btn-gold">حفظ أسماء وألوان الأقسام</button>
+        </div>
+        <p class="card-note">أي تغيير هنا بيتطبق تلقائيًا على اليافطات المضيئة جوه المول الـ 3D، الرادار، وشريط التنقل.</p>
+        <div class="dept-editor-grid" id="deptEditorGrid"></div>
+      </section>
+
+      <!-- Add / Edit Product -->
+      <section class="card">
+        <div class="card-head">
+          <h2 id="productFormTitle">4. إضافة منتج جديد للقالب</h2>
           <button type="button" id="cancelEditBtn" class="btn btn-ghost hidden">إلغاء التعديل</button>
         </div>
-
         <form id="productForm" class="product-form">
           <input type="hidden" id="editProductId" />
-
           <div class="form-grid">
+            <label>اسم المنتج *<input type="text" id="pName" placeholder="مثال: جاكيت جينز" required /></label>
+            <label>السعر *<input type="number" id="pPrice" min="1" required /></label>
             <label>
-              اسم المنتج *
-              <input type="text" id="pName" placeholder="مثال: جاكيت جينز كلاسيك" required />
-            </label>
-            <label>
-              السعر *
-              <input type="number" id="pPrice" min="1" placeholder="850" required />
-            </label>
-            <label>
-              القسم *
+              القسم / الممر *
               <select id="pDept" required>
-                <option value="men">الرجالي</option>
-                <option value="women">الحريمي</option>
-                <option value="kids">الأطفالي</option>
+                <option value="men">قسم الرجالي (الممر 1 يسارًا)</option>
+                <option value="women">قسم الحريمي (الممر 1 يمينًا)</option>
+                <option value="boys">قسم الأولاد (الممر 2 يسارًا)</option>
+                <option value="girls">قسم البنات (الممر 2 يمينًا)</option>
+                <option value="kids">قسم الأطفال (الممر 3 يسارًا)</option>
               </select>
             </label>
             <label>
-              التصنيف الفرعي
+              التصنيف
               <select id="pCategory">
                 <option value="outer">جواكت وبليزر / معاطف</option>
                 <option value="top">تيشيرت / قمصان / بلوزات / هوديز</option>
@@ -129,48 +101,33 @@
                 <option value="bottom">بناطيل وجيب</option>
               </select>
             </label>
+            <label>الخامة<input type="text" id="pFabric" placeholder="مثال: قطن مصري 100%" /></label>
+            <label>القصّة (Fit)<input type="text" id="pFit" placeholder="مثال: Regular / Oversized" /></label>
+            <label class="span-2">وصف المنتج<textarea id="pDesc" rows="2"></textarea></label>
+            <label>المقاسات (مفصولة بفاصلة)<input type="text" id="pSizes" value="S, M, L, XL" /></label>
             <label>
-              الخامة
-              <input type="text" id="pFabric" placeholder="مثال: قطن مصري 100%" />
-            </label>
-            <label>
-              القصّة (Fit)
-              <input type="text" id="pFit" placeholder="مثال: Oversized / Slim" />
-            </label>
-            <label class="span-2">
-              وصف المنتج
-              <textarea id="pDesc" rows="2" placeholder="اكتب مميزات القطعة ومناسبتها..."></textarea>
-            </label>
-            <label>
-              المقاسات (مفصولة بفاصلة)
-              <input type="text" id="pSizes" value="S, M, L, XL" />
-            </label>
-            <label>
-              اسم اللون + كود اللون
+              اللون الأساسي (اسم + لون)
               <div class="row-color">
                 <input type="text" id="pColorName" value="أسود" />
                 <input type="color" id="pColorHex" value="#24262a" />
               </div>
             </label>
+            <label>مكان القطعة في المرايا % (أعلى/أسفل)<input type="number" id="pTryY" min="20" max="88" value="45" /></label>
+            <label>حجم القطعة في المرايا (مثال 0.76)<input type="number" id="pTryScale" min="0.4" max="1.4" step="0.02" value="0.76" /></label>
           </div>
 
           <div class="upload-box">
-            <div class="upload-preview" id="uploadPreviewBox">
-              <span>معاينة الصورة</span>
-            </div>
+            <div class="upload-preview" id="uploadPreviewBox"><span>معاينة الصورة</span></div>
             <div class="upload-controls">
-              <strong>صورة المنتج (اختياري — PNG مفرّغة أفضل لغرفة البروفة)</strong>
-              <p>ارفع صورة من جهازك أو حط رابط صورة خارجي مباشر. لو ما رفعتش صورة، القالب هيستخدم شكل رسم افتراضي حسب النوع.</p>
+              <strong>صورة المنتج (PNG مفرّغة تطلع ممتازة جوه الممر 3D والمرايا)</strong>
+              <p>ارفع الصورة من جهازك أو الصق رابط مباشر. لو سبتها فاضية، هيظهر رسم احتياطي.</p>
               <div class="upload-actions">
-                <label class="btn btn-outline file-label">
-                  📁 اختر صورة من جهازك
-                  <input type="file" id="pImageFile" accept="image/*" hidden />
-                </label>
+                <label class="btn btn-outline file-label">📁 اختر صورة من جهازك<input type="file" id="pImageFile" accept="image/*" hidden /></label>
                 <button type="button" id="clearImageBtn" class="btn btn-ghost">حذف الصورة</button>
               </div>
-              <input type="url" id="pImageUrl" placeholder="أو الصق رابط صورة مباشر https://..." />
+              <input type="url" id="pImageUrl" placeholder="أو رابط صورة مباشر https://..." />
               <label class="inline-select">
-                نوع الرسم الاحتياطي (لو بدون صورة):
+                نوع الرسم الاحتياطي:
                 <select id="pFallbackType">
                   <option value="jacket">جاكيت</option>
                   <option value="blazer">بليزر</option>
@@ -186,38 +143,40 @@
                   <option value="pants">بنطلون</option>
                   <option value="kids_hoodie">هودي أطفالي</option>
                   <option value="kids_dress">فستان أطفالي</option>
-                  <option value="kids_set">سويت شيرت أطفالي</option>
+                  <option value="kids_set">طقم أطفالي</option>
                 </select>
               </label>
             </div>
           </div>
 
           <div class="form-footer">
-            <button type="submit" class="btn btn-gold" id="saveProductBtn">➕ إضافة المنتج للقالب</button>
-            <span class="storage-note" id="storageNote">التعديلات تتحفظ فورًا في المتصفح وتظهر مباشرة عند فتح index.html</span>
+            <button type="submit" class="btn btn-gold" id="saveProductBtn">➕ إضافة المنتج للمول 3D</button>
+            <span class="storage-note">أي إضافة/تعديل بيظهر فورًا في الممرات 3D وفي العرض السريع.</span>
           </div>
         </form>
       </section>
 
+      <!-- Products List -->
       <section class="card">
         <div class="card-head">
-          <h2>4. المنتجات الموجودة حاليًا (<span id="productsCount">0</span>)</h2>
+          <h2>5. المنتجات الحالية (<span id="productsCount">0</span>)</h2>
           <div class="filter-tabs" id="adminDeptFilter">
             <button class="chip active" data-dept="all">الكل</button>
             <button class="chip" data-dept="men">رجالي</button>
             <button class="chip" data-dept="women">حريمي</button>
-            <button class="chip" data-dept="kids">أطفالي</button>
+            <button class="chip" data-dept="boys">أولاد</button>
+            <button class="chip" data-dept="girls">بنات</button>
+            <button class="chip" data-dept="kids">أطفال</button>
           </div>
         </div>
         <div class="products-grid" id="adminProductsGrid"></div>
       </section>
 
       <section class="card deploy-tip-card">
-        <h3>كيف تنشر تعديلاتك على موقعك في Firebase؟</h3>
+        <h3>كيف ترفع الموقع كاملًا على GitHub Pages أو Firebase؟</h3>
         <ol>
-          <li>اضغط على زر <strong>«تنزيل store-data.js للرفع على Firebase»</strong> فوق.</li>
-          <li>استبدل ملف <code>store-data.js</code> الموجود داخل فولدر الموقع بالملف اللي نزلته.</li>
-          <li>ارفع فولدر الموقع كاملًا على Firebase Hosting (باستخدام <code>firebase deploy --only hosting</code>) — وكل زائر هيشوف منتجاتك وأسعارك وصورك الجديدة!</li>
+          <li>اضغط <strong>«تنزيل store-data.js»</strong> واستبدل الملف داخل فولدر الموقع.</li>
+          <li>ارفع كل ملفات الفولدر على <strong>GitHub</strong> (وفعّل GitHub Pages من Settings → Pages) أو على <strong>Firebase Hosting</strong> (بملف <code>firebase.json</code> المرفق).</li>
         </ol>
       </section>
     </div>

@@ -288,6 +288,28 @@ input[type="color"] {
 .deploy-tip-card ol { padding-inline-start: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 0.84rem; color: var(--muted); }
 .deploy-tip-card code { background: rgba(255,255,255,0.08); padding: 2px 6px; border-radius: 6px; color: var(--gold-bright); }
 
+.dept-editor-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+}
+.dept-editor-card {
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dept-editor-card h4 {
+  font-size: 0.84rem;
+  color: var(--gold-bright);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
 .admin-toast {
   position: fixed;
   bottom: 20px;

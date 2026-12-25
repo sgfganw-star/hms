@@ -1,6 +1,7 @@
 window.BrovaAudio = (function () {
   let ctx = null;
   let enabled = true;
+  let stepToggle = false;
 
   function ensureCtx() {
     if (!enabled) return null;
@@ -45,9 +46,17 @@ window.BrovaAudio = (function () {
       if (enabled) playTone(520, 660, 0.14, 0.04, "triangle");
       return enabled;
     },
+    footstep() {
+      stepToggle = !stepToggle;
+      playTone(stepToggle ? 115 : 98, 48, 0.055, 0.018, "triangle", 0);
+    },
+    doorSlide() {
+      playTone(220, 330, 0.24, 0.022, "sine", 0);
+      playTone(440, 520, 0.28, 0.016, "triangle", 0.08);
+    },
     roomEnter() {
-      playTone(392, 440, 0.22, 0.035, "sine", 0);
-      playTone(587.33, 587.33, 0.34, 0.028, "triangle", 0.06);
+      playTone(392, 440, 0.22, 0.032, "sine", 0);
+      playTone(587.33, 587.33, 0.34, 0.024, "triangle", 0.06);
     },
     hangerPick() {
       playTone(760, 520, 0.08, 0.03, "triangle", 0);
