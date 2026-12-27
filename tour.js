@@ -280,11 +280,58 @@ window.BrovaRealTour = (function () {
     gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
 
-    // Cache uploaded WebGL textures per image src so switching 1 -> 2 -> 1 is INSTANT and never stalls!
+    // Cache uploaded WebGL textures per image src so switching rooms & 1 -> 2 -> 1 is INSTANT with ZERO flash!
     const texCache = new Map();
+    const pendingLoads = new Map();
     let activeTex = null;
     let ready = false;
     let loadSeq = 0;
+
+    function loadTexture(src) {
+      const cached = texCache.get(src);
+      if (cached && cached.ready) return Promise.resolve(cached.tex);
+      if (pendingLoads.has(src)) return pendingLoads.get(src);
+
+      const promise = new Promise((resolve, reject) => {
+        const img = new Image();
+        if (/^https?:\/\//i.test(src) && !src.startsWith(location.origin)) {
+          img.crossOrigin = "anonymous";
+        }
+        img.onload = () => {
+          try {
+            const maxTex = Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE) || 2048, 2048);
+            const potW = maxTex >= 2048 ? 2048 : 1024;
+            const potH = potW / 2;
+            const off = document.createElement("canvas");
+            off.width = potW;
+            off.height = potH;
+            off.getContext("2d").drawImage(img, 0, 0, potW, potH);
+
+            const newTex = gl.createTexture();
+            gl.activeTexture(gl.TEXTURE0);
+            gl.bindTexture(gl.TEXTURE_2D, newTex);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, off);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+            texCache.set(src, { tex: newTex, ready: true });
+            pendingLoads.delete(src);
+            resolve(newTex);
+          } catch (err) {
+            pendingLoads.delete(src);
+            reject(err);
+          }
+        };
+        img.onerror = (err) => {
+          pendingLoads.delete(src);
+          reject(err);
+        };
+        img.src = src;
+      });
+      pendingLoads.set(src, promise);
+      return promise;
+    }
 
     function setImage(src, onReady, onFallback) {
       const seq = ++loadSeq;
@@ -292,46 +339,26 @@ window.BrovaRealTour = (function () {
       if (cached && cached.ready) {
         activeTex = cached.tex;
         ready = true;
-        if (onReady) onReady();
+        if (onReady) onReady(true);
         return;
       }
-      ready = false;
-      const img = new Image();
-      if (/^https?:\/\//i.test(src) && !src.startsWith(location.origin)) {
-        img.crossOrigin = "anonymous";
-      }
-      img.onload = () => {
-        if (seq !== loadSeq) return;
-        try {
-          const maxTex = Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE) || 2048, 2048);
-          const potW = maxTex >= 2048 ? 2048 : 1024;
-          const potH = potW / 2;
-          const off = document.createElement("canvas");
-          off.width = potW;
-          off.height = potH;
-          off.getContext("2d").drawImage(img, 0, 0, potW, potH);
-
-          const newTex = gl.createTexture();
-          gl.activeTexture(gl.TEXTURE0);
-          gl.bindTexture(gl.TEXTURE_2D, newTex);
-          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, off);
-          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
-          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-          texCache.set(src, { tex: newTex, ready: true });
+      // Keep previous frame intact behind the dark curtain until new texture is ready (zero flash!)
+      loadTexture(src)
+        .then((newTex) => {
+          if (seq !== loadSeq) return;
           activeTex = newTex;
           ready = true;
-          if (onReady) onReady();
-        } catch (_) {
+          if (onReady) onReady(false);
+        })
+        .catch(() => {
+          if (seq !== loadSeq) return;
           if (onFallback) onFallback();
-        }
-      };
-      img.onerror = () => {
-        if (seq !== loadSeq) return;
-        if (onFallback) onFallback();
-      };
-      img.src = src;
+        });
+    }
+
+    function preload(src) {
+      if (!src || texCache.has(src) || pendingLoads.has(src)) return Promise.resolve();
+      return loadTexture(src).catch(() => {});
     }
 
     function mvpMatrix(yawRad, pitchRad, fovRad, aspect) {
@@ -420,7 +447,7 @@ window.BrovaRealTour = (function () {
       gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_SHORT, 0);
     }
 
-    return { canvas, setImage, render, projectYawPitch };
+    return { canvas, setImage, preload, hasCache: (src) => Boolean(texCache.get(src)?.ready), render, projectYawPitch };
   }
 
   function createController(opts) {
@@ -673,11 +700,39 @@ window.BrovaRealTour = (function () {
           if (zoom <= 1.01 && targetZoom <= 1.01) { zoom = 1.0; panX = 0; panY = 0; }
           dirty = true;
         }
-        if (dirty) applyTransform();
+        if (dirty) applyFlatTransform();
       }
       requestAnimationFrame(rafLoop);
     }
     requestAnimationFrame(rafLoop);
+
+    let preloadedOnce = false;
+    function preloadAllRooms() {
+      if (preloadedOnce || !sphere) return;
+      preloadedOnce = true;
+      const srcs = [];
+      Object.keys(ROOMS).forEach((rid) => {
+        getRoomViews(rid).forEach((v) => {
+          if (v.is360 && v.image && !srcs.includes(v.image)) srcs.push(v.image);
+        });
+      });
+      let i = 0;
+      function next() {
+        if (i >= srcs.length) return;
+        const src = srcs[i++];
+        sphere.preload(src).then(() => setTimeout(next, 120));
+      }
+      setTimeout(next, 250);
+    }
+
+    function liftCurtainAfterPaint(mySeq) {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          if (mySeq !== navSeq) return;
+          transitionEl.classList.remove("stepping");
+        });
+      });
+    }
 
     function goToRoom(roomId, instant = false, viewIdx = 0) {
       if (!ROOMS[roomId]) return;
@@ -690,11 +745,19 @@ window.BrovaRealTour = (function () {
       stageEl.classList.remove("is-dragging");
       joy = { x: 0, y: 0 };
       const mySeq = ++navSeq;
+      const info = resolveRoomInfo(roomId, viewIdx);
+
+      const commitHeaderAndPins = (actualInfo) => {
+        if (titleEl) titleEl.textContent = actualInfo.title;
+        if (subEl) subEl.textContent = actualInfo.subtitle;
+        renderViewsBar(roomId, actualInfo);
+        buildPins(actualInfo);
+        onRoomChange(roomId, actualInfo);
+      };
 
       const run = () => {
         if (mySeq !== navSeq) return;
         currentRoomId = roomId;
-        const info = resolveRoomInfo(roomId, viewIdx);
         currentViewIdx = info.viewIdx;
         mode360 = info.is360;
         const initYaw = info.base.startYaw || 0;
@@ -707,14 +770,9 @@ window.BrovaRealTour = (function () {
         imgEl.style.filter = "none";
         overlayEl.style.transform = "none";
 
-        if (titleEl) titleEl.textContent = info.title;
-        if (subEl) subEl.textContent = info.subtitle;
-        renderViewsBar(roomId, info);
-
         if (info.is360 && sphere) {
-          imgEl.src = info.fallbackImage;
-          imgEl.classList.remove("hidden");
-          sphere.canvas.classList.add("hidden");
+          // NEVER flash fallback/flat imgEl before the 360° sphere texture is ready!
+          // Keep the dark curtain down until the actual 360° frame has rendered cleanly.
           sphere.setImage(
             info.image,
             () => {
@@ -722,38 +780,66 @@ window.BrovaRealTour = (function () {
               imgEl.classList.add("hidden");
               sphere.canvas.classList.remove("hidden");
               sphere.render(yaw, pitch, fov);
+              commitHeaderAndPins(info);
               update360Pins();
+              liftCurtainAfterPaint(mySeq);
+              preloadAllRooms();
             },
             () => {
               if (mySeq !== navSeq) return;
               mode360 = false;
               sphere.canvas.classList.add("hidden");
-              imgEl.classList.remove("hidden");
-              imgEl.src = info.fallbackImage;
-              applyFlatTransform();
-              buildPins(Object.assign({}, info, { is360: false }));
+              const flatInfo = Object.assign({}, info, { is360: false });
+              const showFlat = () => {
+                if (mySeq !== navSeq) return;
+                imgEl.classList.remove("hidden");
+                applyFlatTransform();
+                commitHeaderAndPins(flatInfo);
+                liftCurtainAfterPaint(mySeq);
+              };
+              if (imgEl.getAttribute("src") === info.fallbackImage && imgEl.complete) {
+                showFlat();
+              } else {
+                imgEl.onload = () => { imgEl.onload = null; showFlat(); };
+                imgEl.onerror = () => { imgEl.onerror = null; showFlat(); };
+                imgEl.src = info.fallbackImage;
+              }
             }
           );
         } else {
           if (sphere) sphere.canvas.classList.add("hidden");
-          imgEl.classList.remove("hidden");
-          imgEl.src = info.image;
-          applyFlatTransform();
+          const showFlat = () => {
+            if (mySeq !== navSeq) return;
+            imgEl.classList.remove("hidden");
+            applyFlatTransform();
+            commitHeaderAndPins(info);
+            liftCurtainAfterPaint(mySeq);
+          };
+          if (imgEl.getAttribute("src") === info.image && imgEl.complete) {
+            showFlat();
+          } else {
+            imgEl.onload = () => { imgEl.onload = null; showFlat(); };
+            imgEl.onerror = () => { imgEl.onerror = null; showFlat(); };
+            imgEl.src = info.image;
+          }
         }
-        buildPins(info);
-        transitionEl.classList.remove("stepping");
-        onRoomChange(roomId, info);
       };
 
-      if (instant) { run(); return; }
+      const isAlreadyCached = Boolean(info.is360 && sphere && sphere.hasCache(info.image));
+      if (instant) {
+        transitionEl.classList.add("stepping");
+        run();
+        return;
+      }
       if (roomId === "corridor" && currentRoomId === "entrance") audio?.doorSlide?.();
       else audio?.footstep?.();
 
       transitionEl.classList.add("stepping");
+      // If cached in GPU memory, wait just long enough for curtain opacity to cover swap (no stale flash!)
       transitionTimer = setTimeout(() => {
         transitionTimer = null;
         run();
-      }, 140);
+      }, isAlreadyCached ? 90 : 120);
     }
 
     // DIRECT drag with finger or mouse ALWAYS spins/moves immediately!
@@ -782,7 +868,7 @@ window.BrovaRealTour = (function () {
         const dy = ((e.clientY - sy) / window.innerHeight) * 100;
         panX = spx + dx * 0.72;
         panY = spy + dy * 0.65;
-        applyTransform();
+        applyFlatTransform();
       }
     });
     function stopDrag(e) {
@@ -816,7 +902,7 @@ window.BrovaRealTour = (function () {
       } else {
         if (targetZoom < 1.25) targetZoom = 1.45;
         panX += dx * 2.5;
-        applyTransform();
+        applyFlatTransform();
       }
     }
 
