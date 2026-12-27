@@ -1,162 +1,196 @@
 /* ==========================================================================
-   Brova Hybrid Real-Photo & True 360° Sphere Virtual Tour Engine
-   - Supports TRUE 360° equirectangular panoramas via zero-dependency WebGL sphere
-   - Spin 360° left/right/behind/up/down with real spherical-pinned hotspots!
-   - Gracefully supports standard flat 16:9 photos too (owner uploads in admin.html)
-   - Easy on-screen arrow buttons, mouse drag, touch swipe, and wheel zoom
+   Brova Virtual Store Tour — Single Unified Interactive 360° Mode
+   - NO dual-mode toggle! Every 360° room opens DIRECTLY in live WebGL 360° sphere
+   - Drag anywhere with mouse or finger to spin 360° immediately (zero buttons needed!)
+   - Power-of-Two (2048x1024) canvas texture resampling prevents WebGL black screen
+   - Calibrated product hotspots pinned to real racks + all 5 departments in corridor
+   - Dedicated Approach Circle ("دايرة الاقتراب"): UP = zoom straight closer to clothes
+   - Gentle brightness boost when zoomed closely into garments
    ========================================================================== */
 window.BrovaRealTour = (function () {
   const ROOMS = {
     entrance: {
       id: "entrance",
       title: "باب المحل الرئيسي",
-      subtitle: "اضغط على السهم للأمام لفتح الباب الزجاجي والدخول",
+      subtitle: "اسحب للدوران أو اضغط على السهم للأمام لفتح الباب والدخول",
       image: "assets/rooms/entrance.jpg",
-      is360: false,
-      navArrows: [
-        { to: "corridor", label: "ادخل المحل", dir: "up", x: 50, y: 74 }
-      ],
+      fallbackImage: "assets/rooms/entrance.jpg",
+      is360: true,
+      startYaw: 0,
+      startFov: 88,
+      navArrows360: [{ to: "corridor", label: "ادخل المحل", dir: "up", yaw: 0, pitch: -10 }],
+      navArrows: [{ to: "corridor", label: "ادخل المحل", dir: "up", x: 50, y: 74 }],
       productSlots: []
     },
     corridor: {
       id: "corridor",
-      title: "الممر الرئيسي — عرض 360°",
-      subtitle: "اسحب يمين أو شمال أو استخدم الأسهم عشان تلف 360° وتشوف كل الممرات",
+      title: "الممر الرئيسي — اسحب بإيدك أو بالماوس 360°",
+      subtitle: "لف يمين وشمال بصباعك أو الماوس، وادخل أي قسم من الأقسام الـ 5",
       image: "assets/rooms/corridor_360.jpg",
+      fallbackImage: "assets/rooms/corridor.jpg",
       is360: true,
-      // Spherical yaw (deg, 0 = front, +90 = right, -90 = left, 180 = behind), pitch (deg)
+      startYaw: 0,
+      startFov: 88,
       navArrows360: [
-        { to: "fitting_mode", label: "غرفة البروفة VIP", dir: "mirror", yaw: 0, pitch: -4 },
-        { to: "men", label: "قسم الرجالي", dir: "left", yaw: -72, pitch: -8, deptKey: "men" },
-        { to: "women", label: "قسم الحريمي", dir: "right", yaw: 72, pitch: -8, deptKey: "women" },
-        { to: "boys", label: "قسم الأولاد", dir: "left", yaw: -36, pitch: -6, deptKey: "boys" },
-        { to: "girls", label: "قسم البنات", dir: "right", yaw: 36, pitch: -6, deptKey: "girls" },
-        { to: "kids", label: "قسم الأطفال", dir: "left", yaw: -115, pitch: -6, deptKey: "kids" },
-        { to: "entrance", label: "باب المحل (خلفك)", dir: "down", yaw: 180, pitch: -10 }
+        { to: "fitting_mode", label: "غرفة البروفة VIP", dir: "mirror", yaw: 0, pitch: -2 },
+        { to: "boys", label: "قسم الأولاد", dir: "left", yaw: -18, pitch: 2, deptKey: "boys" },
+        { to: "girls", label: "قسم البنات", dir: "right", yaw: 18, pitch: 2, deptKey: "girls" },
+        { to: "men", label: "قسم الرجالي", dir: "left", yaw: -33, pitch: -7, deptKey: "men" },
+        { to: "women", label: "قسم الحريمي", dir: "right", yaw: 33, pitch: -7, deptKey: "women" },
+        { to: "kids", label: "قسم الأطفال", dir: "left", yaw: -13, pitch: -16, deptKey: "kids" },
+        { to: "entrance", label: "ارجع لباب المحل", dir: "down", yaw: 180, pitch: -10 }
       ],
       navArrows: [
-        { to: "men", label: "قسم الرجالي", dir: "left", x: 24, y: 58, deptKey: "men" },
-        { to: "women", label: "قسم الحريمي", dir: "right", x: 76, y: 58, deptKey: "women" },
-        { to: "boys", label: "قسم الأولاد", dir: "left", x: 35, y: 52, deptKey: "boys" },
-        { to: "girls", label: "قسم البنات", dir: "right", x: 65, y: 52, deptKey: "girls" },
-        { to: "kids", label: "قسم الأطفال", dir: "left", x: 42, y: 47, deptKey: "kids" },
-        { to: "fitting_mode", label: "غرفة البروفة VIP", dir: "mirror", x: 50, y: 44 },
-        { to: "entrance", label: "ارجع لباب المحل", dir: "down", x: 50, y: 84 }
+        { to: "men", label: "قسم الرجالي", dir: "left", x: 18, y: 58, deptKey: "men" },
+        { to: "women", label: "قسم الحريمي", dir: "right", x: 82, y: 58, deptKey: "women" },
+        { to: "boys", label: "قسم الأولاد", dir: "left", x: 32, y: 49, deptKey: "boys" },
+        { to: "girls", label: "قسم البنات", dir: "right", x: 68, y: 49, deptKey: "girls" },
+        { to: "kids", label: "قسم الأطفال", dir: "left", x: 38, y: 61, deptKey: "kids" },
+        { to: "fitting_mode", label: "غرفة البروفة VIP", dir: "mirror", x: 50, y: 45 },
+        { to: "entrance", label: "ارجع لباب المحل", dir: "down", x: 50, y: 71 }
       ],
       productSlots: []
     },
     men: {
       id: "men",
-      title: "قسم الرجالي — رؤية حية 360°",
-      subtitle: "لف 360° حواليك: الرفوف قدّامك، المرايا والكنبة على الجنب، وباب الممر وراك",
+      title: "قسم الرجالي — لف بصباعك 360°",
+      subtitle: "اسحب يمين وشمال للدوران، واضغط (+) فوق الملابس، أو ادفع الدايرة لفوق للتقريب",
       image: "assets/rooms/hall_men_360.jpg",
+      fallbackImage: "assets/rooms/hall_men.jpg",
       is360: true,
+      startYaw: 180, // Opens directly facing the jackets, blazers, shirts & leather bench!
+      startFov: 88,
       deptKey: "men",
       navArrows360: [
-        { to: "corridor", label: "ارجع للممر الرئيسي", dir: "down", yaw: 180, pitch: -8 },
-        { to: "fitting_mode", label: "غرفة البروفة VIP", dir: "mirror", yaw: 92, pitch: -4 }
+        { to: "corridor", label: "ارجع للممر الرئيسي", dir: "down", yaw: 0, pitch: -10 },
+        { to: "fitting_mode", label: "غرفة البروفة VIP", dir: "mirror", yaw: 145, pitch: -10 }
       ],
       productSlots360: [
-        { yaw: -38, pitch: -2 }, { yaw: -14, pitch: -1 }, { yaw: 16, pitch: -2 },
-        { yaw: 44, pitch: -1 }, { yaw: 120, pitch: -2 }, { yaw: -115, pitch: -3 }
+        { yaw: 152, pitch: -2 },
+        { yaw: 168, pitch: -1 },
+        { yaw: 192, pitch: -1 },
+        { yaw: 208, pitch: -2 },
+        { yaw: 132, pitch: -2 },
+        { yaw: 228, pitch: -2 }
       ],
       navArrows: [
-        { to: "corridor", label: "ارجع للممر الرئيسي", dir: "down", x: 50, y: 86 },
-        { to: "fitting_mode", label: "ادخل غرفة البروفة", dir: "mirror", x: 85, y: 76 }
+        { to: "corridor", label: "ارجع للممر الرئيسي", dir: "down", x: 50, y: 71 },
+        { to: "fitting_mode", label: "غرفة البروفة VIP", dir: "mirror", x: 74, y: 70 }
       ],
       productSlots: [
-        { x: 20, y: 46 }, { x: 34, y: 48 }, { x: 50, y: 45 },
-        { x: 66, y: 49 }, { x: 80, y: 47 }, { x: 50, y: 64 }
+        { x: 12, y: 54 }, { x: 19, y: 50 }, { x: 87, y: 52 },
+        { x: 28, y: 48 }, { x: 79, y: 48 }, { x: 36, y: 51 }
       ]
     },
     women: {
       id: "women",
-      title: "قسم الحريمي — رؤية حية 360°",
-      subtitle: "لف 360° حواليك وشوف الفساتين والمعاطف والكنبة والمرايا من كل الزوايا",
+      title: "قسم الحريمي — لف بصباعك 360°",
+      subtitle: "اسحب يمين وشمال للدوران، واضغط (+) فوق الفساتين والملابس، أو ادفع الدايرة للتقريب",
       image: "assets/rooms/hall_women_360.jpg",
+      fallbackImage: "assets/rooms/hall_women.jpg",
       is360: true,
+      startYaw: 0,
+      startFov: 88,
       deptKey: "women",
       navArrows360: [
-        { to: "corridor", label: "ارجع للممر الرئيسي", dir: "down", yaw: 180, pitch: -8 },
-        { to: "fitting_mode", label: "غرفة البروفة VIP", dir: "mirror", yaw: 88, pitch: -4 }
+        { to: "corridor", label: "ارجع للممر الرئيسي", dir: "down", yaw: 180, pitch: -10 },
+        { to: "fitting_mode", label: "غرفة البروفة VIP", dir: "mirror", yaw: 42, pitch: -10 }
       ],
       productSlots360: [
-        { yaw: -42, pitch: -2 }, { yaw: -16, pitch: -1 }, { yaw: 16, pitch: -2 },
-        { yaw: 44, pitch: -1 }, { yaw: 125, pitch: -2 }, { yaw: -118, pitch: -3 }
+        { yaw: -36, pitch: -2 },
+        { yaw: -16, pitch: -1 },
+        { yaw: 12, pitch: -1 },
+        { yaw: 34, pitch: -2 },
+        { yaw: -58, pitch: -2 },
+        { yaw: 62, pitch: -2 }
       ],
       navArrows: [
-        { to: "corridor", label: "ارجع للممر الرئيسي", dir: "down", x: 50, y: 86 },
-        { to: "fitting_mode", label: "ادخل غرفة البروفة", dir: "mirror", x: 85, y: 76 }
+        { to: "corridor", label: "ارجع للممر الرئيسي", dir: "down", x: 50, y: 71 },
+        { to: "fitting_mode", label: "غرفة البروفة VIP", dir: "mirror", x: 74, y: 70 }
       ],
       productSlots: [
-        { x: 22, y: 49 }, { x: 38, y: 46 }, { x: 54, y: 50 },
-        { x: 70, y: 47 }, { x: 82, y: 54 }, { x: 42, y: 66 }
+        { x: 11, y: 53 }, { x: 20, y: 50 }, { x: 55, y: 49 },
+        { x: 16, y: 54 }, { x: 36, y: 48 }, { x: 86, y: 50 }
       ]
     },
     boys: {
       id: "boys",
-      title: "قسم الأولاد — رؤية حية 360°",
-      subtitle: "لف 360° وتفرّج على الجواكت والهوديز والأرفف من كل زاوية",
+      title: "قسم الأولاد — لف بصباعك 360°",
+      subtitle: "اسحب يمين وشمال للدوران، ادفع الدايرة لفوق للتقريب، واضغط (+) للمعاينة",
       image: "assets/rooms/hall_boys.jpg",
-      is360: false,
+      fallbackImage: "assets/rooms/hall_boys.jpg",
+      is360: true,
+      startYaw: 0,
+      startFov: 88,
       deptKey: "boys",
       navArrows360: [
-        { to: "corridor", label: "ارجع للممر الرئيسي", dir: "down", yaw: 180, pitch: -8 },
-        { to: "fitting_mode", label: "غرفة البروفة VIP", dir: "mirror", yaw: 92, pitch: -4 }
+        { to: "corridor", label: "ارجع للممر الرئيسي", dir: "down", yaw: 180, pitch: -10 },
+        { to: "fitting_mode", label: "غرفة البروفة VIP", dir: "mirror", yaw: 34, pitch: -10 }
       ],
       productSlots360: [
-        { yaw: -35, pitch: -2 }, { yaw: 0, pitch: -2 }, { yaw: 36, pitch: -2 }, { yaw: -110, pitch: -2 }
+        { yaw: -30, pitch: -2 }, { yaw: -10, pitch: -4 },
+        { yaw: 12, pitch: -4 }, { yaw: 28, pitch: -3 }
       ],
       navArrows: [
-        { to: "corridor", label: "ارجع للممر الرئيسي", dir: "down", x: 50, y: 86 },
-        { to: "fitting_mode", label: "ادخل غرفة البروفة", dir: "mirror", x: 85, y: 76 }
+        { to: "corridor", label: "ارجع للممر الرئيسي", dir: "down", x: 50, y: 71 },
+        { to: "fitting_mode", label: "غرفة البروفة VIP", dir: "mirror", x: 75, y: 70 }
       ],
       productSlots: [
-        { x: 24, y: 48 }, { x: 44, y: 47 }, { x: 64, y: 49 }, { x: 78, y: 58 }
+        { x: 12, y: 52 }, { x: 31, y: 60 }, { x: 67, y: 61 }, { x: 74, y: 58 }
       ]
     },
     girls: {
       id: "girls",
-      title: "قسم البنات — رؤية حية 360°",
-      subtitle: "لف 360° وشوف الفساتين والبلوزات والمرايا والكنبة من كل جهة",
+      title: "قسم البنات — لف بصباعك 360°",
+      subtitle: "اسحب يمين وشمال للدوران، واضغط (+) فوق الفساتين، أو ادفع الدايرة للتقريب",
       image: "assets/rooms/hall_girls_360.jpg",
+      fallbackImage: "assets/rooms/hall_girls.jpg",
       is360: true,
+      startYaw: 0,
+      startFov: 88,
       deptKey: "girls",
       navArrows360: [
-        { to: "corridor", label: "ارجع للممر الرئيسي", dir: "down", yaw: 180, pitch: -8 },
-        { to: "fitting_mode", label: "غرفة البروفة VIP", dir: "mirror", yaw: 88, pitch: -4 }
+        { to: "corridor", label: "ارجع للممر الرئيسي", dir: "down", yaw: 180, pitch: -10 },
+        { to: "fitting_mode", label: "غرفة البروفة VIP", dir: "mirror", yaw: 38, pitch: -10 }
       ],
       productSlots360: [
-        { yaw: -34, pitch: -2 }, { yaw: 0, pitch: -2 }, { yaw: 36, pitch: -2 }, { yaw: 118, pitch: -2 }
+        { yaw: -28, pitch: -2 },
+        { yaw: -6, pitch: -1 },
+        { yaw: 18, pitch: -1 },
+        { yaw: 44, pitch: -2 }
       ],
       navArrows: [
-        { to: "corridor", label: "ارجع للممر الرئيسي", dir: "down", x: 50, y: 86 },
-        { to: "fitting_mode", label: "ادخل غرفة البروفة", dir: "mirror", x: 85, y: 76 }
+        { to: "corridor", label: "ارجع للممر الرئيسي", dir: "down", x: 50, y: 71 },
+        { to: "fitting_mode", label: "غرفة البروفة VIP", dir: "mirror", x: 75, y: 70 }
       ],
       productSlots: [
-        { x: 24, y: 50 }, { x: 44, y: 47 }, { x: 64, y: 50 }, { x: 79, y: 56 }
+        { x: 12, y: 55 }, { x: 20, y: 50 }, { x: 26, y: 54 }, { x: 63, y: 50 }
       ]
     },
     kids: {
       id: "kids",
-      title: "قسم الأطفال — رؤية حية 360°",
-      subtitle: "لف 360° وتجول حول الأرفف والسجادة والملابس الناعمة",
+      title: "قسم الأطفال — لف بصباعك 360°",
+      subtitle: "اسحب يمين وشمال للدوران، ادفع الدايرة لفوق للتقريب، واضغط (+) للمعاينة",
       image: "assets/rooms/hall_kids.jpg",
-      is360: false,
+      fallbackImage: "assets/rooms/hall_kids.jpg",
+      is360: true,
+      startYaw: 0,
+      startFov: 88,
       deptKey: "kids",
       navArrows360: [
-        { to: "corridor", label: "ارجع للممر الرئيسي", dir: "down", yaw: 180, pitch: -8 },
-        { to: "fitting_mode", label: "غرفة البروفة VIP", dir: "mirror", yaw: 90, pitch: -4 }
+        { to: "corridor", label: "ارجع للممر الرئيسي", dir: "down", yaw: 180, pitch: -10 },
+        { to: "fitting_mode", label: "غرفة البروفة VIP", dir: "mirror", yaw: 36, pitch: -10 }
       ],
       productSlots360: [
-        { yaw: -36, pitch: -2 }, { yaw: 2, pitch: -2 }, { yaw: 38, pitch: -2 }, { yaw: -115, pitch: -2 }
+        { yaw: -22, pitch: -2 }, { yaw: -38, pitch: -2 },
+        { yaw: -4, pitch: -2 }, { yaw: 28, pitch: -2 }
       ],
       navArrows: [
-        { to: "corridor", label: "ارجع للممر الرئيسي", dir: "down", x: 50, y: 86 },
-        { to: "fitting_mode", label: "ادخل غرفة البروفة", dir: "mirror", x: 85, y: 76 }
+        { to: "corridor", label: "ارجع للممر الرئيسي", dir: "down", x: 50, y: 71 },
+        { to: "fitting_mode", label: "غرفة البروفة VIP", dir: "mirror", x: 75, y: 70 }
       ],
       productSlots: [
-        { x: 25, y: 50 }, { x: 46, y: 48 }, { x: 66, y: 50 }, { x: 80, y: 58 }
+        { x: 27, y: 50 }, { x: 12, y: 52 }, { x: 42, y: 50 }, { x: 85, y: 50 }
       ]
     }
   };
@@ -164,7 +198,7 @@ window.BrovaRealTour = (function () {
   const DIR_GLYPH = { up: "↑", down: "↓", left: "←", right: "→", mirror: "🪞" };
   const DEG = Math.PI / 180;
 
-  // Lightweight zero-dependency WebGL 360° Equirectangular Sphere Renderer
+  // Lightweight Zero-Dependency WebGL 360° Sphere Renderer
   function createSphereRenderer(parentEl) {
     const canvas = document.createElement("canvas");
     canvas.className = "tour-pano-canvas hidden";
@@ -187,8 +221,10 @@ window.BrovaRealTour = (function () {
       precision mediump float;
       varying vec2 vUv;
       uniform sampler2D uTex;
+      uniform float uBright;
       void main() {
-        gl_FragColor = texture2D(uTex, vUv);
+        vec4 c = texture2D(uTex, vUv);
+        gl_FragColor = vec4(c.rgb * uBright, 1.0);
       }
     `;
     function sh(type, src) {
@@ -203,20 +239,20 @@ window.BrovaRealTour = (function () {
     gl.linkProgram(prog);
     gl.useProgram(prog);
 
-    // Build inside-facing sphere (latBands x lonBands)
     const latB = 36, lonB = 64;
-    const verts = [];
-    const idx = [];
+    const verts = [], idx = [];
     for (let la = 0; la <= latB; la++) {
       const v = la / latB;
       const phi = v * Math.PI;
       for (let lo = 0; lo <= lonB; lo++) {
         const u = lo / lonB;
         const theta = u * Math.PI * 2;
-        const x = Math.sin(phi) * Math.sin(theta);
-        const y = Math.cos(phi);
-        const z = -Math.sin(phi) * Math.cos(theta);
-        verts.push(x, y, z, u, v);
+        verts.push(
+          Math.sin(phi) * Math.sin(theta),
+          Math.cos(phi),
+          -Math.sin(phi) * Math.cos(theta),
+          u, v
+        );
       }
     }
     for (let la = 0; la < latB; la++) {
@@ -237,42 +273,76 @@ window.BrovaRealTour = (function () {
     const locPos = gl.getAttribLocation(prog, "aPos");
     const locUv = gl.getAttribLocation(prog, "aUv");
     const uMVP = gl.getUniformLocation(prog, "uMVP");
+    const uTex = gl.getUniformLocation(prog, "uTex");
+    const uBright = gl.getUniformLocation(prog, "uBright");
+
     const tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
 
+    // Cache uploaded WebGL textures per image src so switching 1 -> 2 -> 1 is INSTANT and never stalls!
+    const texCache = new Map();
+    let activeTex = null;
     let ready = false;
-    let currentSrc = "";
+    let loadSeq = 0;
 
-    function setImage(src) {
-      if (src === currentSrc && ready) return;
-      currentSrc = src;
+    function setImage(src, onReady, onFallback) {
+      const seq = ++loadSeq;
+      const cached = texCache.get(src);
+      if (cached && cached.ready) {
+        activeTex = cached.tex;
+        ready = true;
+        if (onReady) onReady();
+        return;
+      }
       ready = false;
       const img = new Image();
-      img.crossOrigin = "anonymous";
+      if (/^https?:\/\//i.test(src) && !src.startsWith(location.origin)) {
+        img.crossOrigin = "anonymous";
+      }
       img.onload = () => {
-        gl.bindTexture(gl.TEXTURE_2D, tex);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-        ready = true;
+        if (seq !== loadSeq) return;
+        try {
+          const maxTex = Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE) || 2048, 2048);
+          const potW = maxTex >= 2048 ? 2048 : 1024;
+          const potH = potW / 2;
+          const off = document.createElement("canvas");
+          off.width = potW;
+          off.height = potH;
+          off.getContext("2d").drawImage(img, 0, 0, potW, potH);
+
+          const newTex = gl.createTexture();
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, newTex);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, off);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+          texCache.set(src, { tex: newTex, ready: true });
+          activeTex = newTex;
+          ready = true;
+          if (onReady) onReady();
+        } catch (_) {
+          if (onFallback) onFallback();
+        }
+      };
+      img.onerror = () => {
+        if (seq !== loadSeq) return;
+        if (onFallback) onFallback();
       };
       img.src = src;
     }
 
     function mvpMatrix(yawRad, pitchRad, fovRad, aspect) {
       const f = 1 / Math.tan(fovRad / 2);
-      const near = 0.05, far = 20;
-      const nf = 1 / (near - far);
+      const near = 0.05, far = 20, nf = 1 / (near - far);
       const proj = [
         f / aspect, 0, 0, 0,
         0, f, 0, 0,
         0, 0, (far + near) * nf, -1,
         0, 0, 2 * far * near * nf, 0
       ];
-      // Camera looks along direction (yawRad, pitchRad) where 0 = -Z, +90° = +X
       const cy = Math.cos(yawRad), sy = Math.sin(yawRad);
       const cp = Math.cos(pitchRad), sp = Math.sin(pitchRad);
       const fx = sy * cp, fy = sp, fz = -cy * cp;
@@ -309,7 +379,7 @@ window.BrovaRealTour = (function () {
       const ux = -Math.sin(cy) * Math.sin(cp), uy = Math.cos(cp), uz = Math.cos(cy) * Math.sin(cp);
 
       const vz = wx * fx + wy * fy + wz * fz;
-      if (vz <= 0.22) return null; // behind camera
+      if (vz <= 0.22) return null;
       const vx = wx * rx + wy * ry + wz * rz;
       const vy = wx * ux + wy * uy + wz * uz;
       const t = Math.tan((fovDeg * DEG) / 2);
@@ -321,7 +391,9 @@ window.BrovaRealTour = (function () {
     }
 
     function render(camYawDeg, camPitchDeg, fovDeg) {
+      if (!ready || !activeTex) return;
       const rect = canvas.getBoundingClientRect();
+      if (rect.width < 2 || rect.height < 2) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const w = Math.max(1, Math.floor(rect.width * dpr));
       const h = Math.max(1, Math.floor(rect.height * dpr));
@@ -332,11 +404,13 @@ window.BrovaRealTour = (function () {
       gl.viewport(0, 0, w, h);
       gl.clearColor(0.05, 0.06, 0.08, 1);
       gl.clear(gl.COLOR_BUFFER_BIT);
-      if (!ready) return;
       gl.useProgram(prog);
-      const mvp = mvpMatrix(camYawDeg * DEG, camPitchDeg * DEG, fovDeg * DEG, w / Math.max(1, h));
-      gl.uniformMatrix4fv(uMVP, false, mvp);
-      gl.bindTexture(gl.TEXTURE_2D, tex);
+      const bright = fovDeg < 60 ? Math.min(1.16, 1 + (60 - fovDeg) * 0.0045) : 1.0;
+      gl.uniformMatrix4fv(uMVP, false, mvpMatrix(camYawDeg * DEG, camPitchDeg * DEG, fovDeg * DEG, w / Math.max(1, h)));
+      gl.uniform1f(uBright, bright);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, activeTex);
+      gl.uniform1i(uTex, 0);
       gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
       gl.vertexAttribPointer(locPos, 3, gl.FLOAT, false, 20, 0);
       gl.enableVertexAttribArray(locPos);
@@ -355,6 +429,7 @@ window.BrovaRealTour = (function () {
     const overlayEl = opts.overlayEl;
     const titleEl = opts.titleEl;
     const subEl = opts.subEl;
+    const viewsBarEl = opts.viewsBarEl;
     const transitionEl = opts.transitionEl;
     const getStoreData = opts.getStoreData;
     const audio = opts.audio;
@@ -364,41 +439,116 @@ window.BrovaRealTour = (function () {
 
     const sphere = createSphereRenderer(stageEl);
     let currentRoomId = "entrance";
+    let currentViewIdx = 0;
     let mode360 = false;
 
-    // Flat pan state
-    let panX = 0, panY = 0, zoom = 1.12;
-    // 360° sphere camera state
-    let yaw = 0, pitch = 0, fov = 72;
-    let pinNodes = []; // [{ el, yaw, pitch }]
+    // Smooth camera state (both 360° sphere AND flat zoom/pan)
+    let yaw = 0, targetYaw = 0, pitch = 0, targetPitch = 0, fov = 88, targetFov = 88;
+    let panX = 0, panY = 0, zoom = 1.0, targetZoom = 1.0;
+    let joy = { x: 0, y: 0 };
+    let pinNodes = [];
 
     let dragging = false;
-    let sx = 0, sy = 0, spx = 0, spy = 0, syaw = 0, spitch = 0;
+    let sx = 0, sy = 0, syaw = 0, spitch = 0, spx = 0, spy = 0;
+    let transitionTimer = null;
+    let navSeq = 0;
 
-    function resolveRoomInfo(roomId) {
+    function getRoomViews(roomId) {
       const data = getStoreData();
-      const customUrl = data.roomPhotos && data.roomPhotos[roomId];
       const base = ROOMS[roomId] || ROOMS.entrance;
-      const is360 = Boolean(
-        customUrl ? data.roomPhotos360?.[roomId] : base.is360
-      );
+      const extra = (data.roomViews && Array.isArray(data.roomViews[roomId]) ? data.roomViews[roomId] : [])
+        .filter((v) => v && v.image);
+      const customPrimary = data.roomPhotos && data.roomPhotos[roomId];
+      const primaryIs360 = Boolean(customPrimary ? data.roomPhotos360?.[roomId] : base.is360);
+
+      const views = [
+        {
+          label: primaryIs360 ? "المكان 1 (360°)" : "المكان 1",
+          image: customPrimary || base.image,
+          fallbackImage: base.fallbackImage || base.image,
+          is360: primaryIs360
+        }
+      ];
+
+      // Built-in second spot ALSO runs in 360° sphere mode so rotation NEVER stops when switching 1 -> 2!
+      if (!customPrimary && base.is360 && base.fallbackImage && base.fallbackImage !== base.image) {
+        views.push({
+          label: "المكان 2 (360°)",
+          image: base.fallbackImage,
+          fallbackImage: base.fallbackImage,
+          is360: true
+        });
+      }
+
+      // Append any extra photos/spots uploaded by owner in admin.html (360° enabled unless turned off!)
+      extra.forEach((v) => {
+        views.push({
+          label: v.label || `صورة ${views.length + 1}`,
+          image: v.image,
+          fallbackImage: v.image,
+          is360: v.is360 !== false
+        });
+      });
+
+      return views;
+    }
+
+    function resolveRoomInfo(roomId, viewIdx = 0) {
+      const data = getStoreData();
+      const base = ROOMS[roomId] || ROOMS.entrance;
+      const views = getRoomViews(roomId);
+      const safeIdx = Math.max(0, Math.min(views.length - 1, viewIdx));
+      const activeView = views[safeIdx];
       return {
-        image: customUrl || base.image,
-        is360: Boolean(is360 && sphere),
+        image: activeView.image,
+        fallbackImage: activeView.fallbackImage || activeView.image,
+        is360: Boolean(activeView.is360 && sphere),
+        views,
+        viewIdx: safeIdx,
         title: data.departments?.[roomId]?.title || base.title,
         subtitle: base.subtitle,
         base
       };
     }
 
+    function renderViewsBar(roomId, info) {
+      if (!viewsBarEl) return;
+      if (!info.views || info.views.length <= 1) {
+        viewsBarEl.classList.add("hidden");
+        viewsBarEl.innerHTML = "";
+        return;
+      }
+      viewsBarEl.classList.remove("hidden");
+      viewsBarEl.innerHTML = info.views
+        .map(
+          (v, i) => `
+            <button type="button" class="view-spot-btn ${i === info.viewIdx ? "active" : ""}" data-view-idx="${i}">
+              <span class="spot-num">${i + 1}</span>
+              <span class="spot-lbl">${v.label}</span>
+            </button>`
+        )
+        .join("");
+      viewsBarEl.querySelectorAll("[data-view-idx]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const idx = Number(btn.dataset.viewIdx);
+          if (idx !== currentViewIdx) {
+            goToRoom(roomId, false, idx);
+          }
+        });
+      });
+    }
+
     function applyFlatTransform() {
-      const maxX = (zoom - 1) * 44;
-      const maxY = (zoom - 1) * 32;
+      const maxX = Math.max(0, (zoom - 1) * 46);
+      const maxY = Math.max(0, (zoom - 1) * 32);
       panX = Math.max(-maxX, Math.min(maxX, panX));
       panY = Math.max(-maxY, Math.min(maxY, panY));
-      const t = `translate3d(${panX}%, ${panY}%, 0) scale(${zoom})`;
+      const bright = zoom > 1.18 ? Math.min(1.16, 1 + (zoom - 1.18) * 0.14) : 1.0;
+      const t = `translate3d(${panX.toFixed(2)}%, ${panY.toFixed(2)}%, 0) scale(${zoom.toFixed(3)})`;
       imgEl.style.transform = t;
       overlayEl.style.transform = t;
+      imgEl.style.filter = bright > 1 ? `brightness(${bright.toFixed(2)}) contrast(1.04)` : "none";
     }
 
     function buildPins(roomInfo) {
@@ -431,15 +581,11 @@ window.BrovaRealTour = (function () {
         }
         overlayEl.style.transform = "none";
         overlayEl.innerHTML = html;
-
-        navs.forEach((nav, i) => {
-          pinNodes.push({ el: overlayEl.querySelector(`[data-pin-idx="n${i}"]`), yaw: nav.yaw, pitch: nav.pitch });
-        });
+        navs.forEach((nav, i) => pinNodes.push({ el: overlayEl.querySelector(`[data-pin-idx="n${i}"]`), yaw: nav.yaw, pitch: nav.pitch }));
         if (room.deptKey && slots.length) {
           const items = (data.products || []).filter((p) => p.dept === room.deptKey);
           items.slice(0, slots.length).forEach((p, i) => {
-            const slot = slots[i];
-            pinNodes.push({ el: overlayEl.querySelector(`[data-pin-idx="p${i}"]`), yaw: slot.yaw, pitch: slot.pitch });
+            pinNodes.push({ el: overlayEl.querySelector(`[data-pin-idx="p${i}"]`), yaw: slots[i].yaw, pitch: slots[i].pitch });
           });
         }
       } else {
@@ -466,21 +612,21 @@ window.BrovaRealTour = (function () {
         overlayEl.innerHTML = html;
       }
 
-      overlayEl.querySelectorAll("[data-tour-to]").forEach((btn) => {
+      overlayEl.querySelectorAll("[data-tour-to]").forEach((btn) =>
         btn.addEventListener("click", (e) => {
           e.stopPropagation();
           const to = btn.dataset.tourTo;
           if (to === "fitting_mode") { audio?.roomEnter?.(); onOpenFitting(); }
           else goToRoom(to);
-        });
-      });
-      overlayEl.querySelectorAll("[data-tour-product]").forEach((btn) => {
+        })
+      );
+      overlayEl.querySelectorAll("[data-tour-product]").forEach((btn) =>
         btn.addEventListener("click", (e) => {
           e.stopPropagation();
           audio?.hangerPick?.();
           onOpenProduct(btn.dataset.tourProduct);
-        });
-      });
+        })
+      );
     }
 
     function update360Pins() {
@@ -488,7 +634,7 @@ window.BrovaRealTour = (function () {
       pinNodes.forEach((node) => {
         if (!node.el) return;
         const p = sphere.projectYawPitch(node.yaw, node.pitch, yaw, pitch, fov, rect.width, rect.height);
-        if (!p || p.x < -80 || p.x > rect.width + 80 || p.y < -80 || p.y > rect.height + 80) {
+        if (!p || p.x < -70 || p.x > rect.width + 70 || p.y < -70 || p.y > rect.height + 70) {
           node.el.style.opacity = "0";
           node.el.style.pointerEvents = "none";
         } else {
@@ -502,29 +648,92 @@ window.BrovaRealTour = (function () {
 
     function rafLoop() {
       if (mode360 && sphere) {
+        if (Math.abs(joy.y) > 0.08) {
+          targetFov = Math.max(26, Math.min(96, targetFov + joy.y * 1.45));
+        }
+        if (Math.abs(joy.x) > 0.08) {
+          targetYaw += joy.x * 1.6;
+        }
+        yaw += (targetYaw - yaw) * 0.2;
+        pitch += (targetPitch - pitch) * 0.2;
+        fov += (targetFov - fov) * 0.16;
         sphere.render(yaw, pitch, fov);
         update360Pins();
+      } else {
+        let dirty = false;
+        if (Math.abs(joy.y) > 0.08) {
+          targetZoom = Math.max(1.0, Math.min(2.8, targetZoom - joy.y * 0.045));
+        }
+        if (Math.abs(joy.x) > 0.08 && zoom > 1.02) {
+          panX -= joy.x * 1.1;
+          dirty = true;
+        }
+        if (Math.abs(targetZoom - zoom) > 0.002) {
+          zoom += (targetZoom - zoom) * 0.16;
+          if (zoom <= 1.01 && targetZoom <= 1.01) { zoom = 1.0; panX = 0; panY = 0; }
+          dirty = true;
+        }
+        if (dirty) applyTransform();
       }
       requestAnimationFrame(rafLoop);
     }
     requestAnimationFrame(rafLoop);
 
-    function goToRoom(roomId, instant = false) {
+    function goToRoom(roomId, instant = false, viewIdx = 0) {
       if (!ROOMS[roomId]) return;
+      // Cancel any in-flight transition timer so rapid clicking 1 -> 2 -> 1 NEVER freezes!
+      if (transitionTimer) {
+        clearTimeout(transitionTimer);
+        transitionTimer = null;
+      }
+      dragging = false;
+      stageEl.classList.remove("is-dragging");
+      joy = { x: 0, y: 0 };
+      const mySeq = ++navSeq;
+
       const run = () => {
+        if (mySeq !== navSeq) return;
         currentRoomId = roomId;
-        const info = resolveRoomInfo(roomId);
+        const info = resolveRoomInfo(roomId, viewIdx);
+        currentViewIdx = info.viewIdx;
         mode360 = info.is360;
-        yaw = 0; pitch = 0; fov = 72;
-        panX = 0; panY = 0; zoom = 1.12;
+        const initYaw = info.base.startYaw || 0;
+        const initFov = info.base.startFov || 88;
+        yaw = targetYaw = initYaw;
+        pitch = targetPitch = 0;
+        fov = targetFov = initFov;
+        panX = 0; panY = 0; zoom = 1.0; targetZoom = 1.0;
+        imgEl.style.transform = "none";
+        imgEl.style.filter = "none";
+        overlayEl.style.transform = "none";
 
         if (titleEl) titleEl.textContent = info.title;
-        if (subEl) subEl.textContent = info.is360 ? info.subtitle : "اسحب أو اضغط الأسهم الجانبية للاستعراض والتنقل";
+        if (subEl) subEl.textContent = info.subtitle;
+        renderViewsBar(roomId, info);
 
         if (info.is360 && sphere) {
-          imgEl.classList.add("hidden");
-          sphere.canvas.classList.remove("hidden");
-          sphere.setImage(info.image);
+          imgEl.src = info.fallbackImage;
+          imgEl.classList.remove("hidden");
+          sphere.canvas.classList.add("hidden");
+          sphere.setImage(
+            info.image,
+            () => {
+              if (mySeq !== navSeq || !mode360) return;
+              imgEl.classList.add("hidden");
+              sphere.canvas.classList.remove("hidden");
+              sphere.render(yaw, pitch, fov);
+              update360Pins();
+            },
+            () => {
+              if (mySeq !== navSeq) return;
+              mode360 = false;
+              sphere.canvas.classList.add("hidden");
+              imgEl.classList.remove("hidden");
+              imgEl.src = info.fallbackImage;
+              applyFlatTransform();
+              buildPins(Object.assign({}, info, { is360: false }));
+            }
+          );
         } else {
           if (sphere) sphere.canvas.classList.add("hidden");
           imgEl.classList.remove("hidden");
@@ -532,6 +741,7 @@ window.BrovaRealTour = (function () {
           applyFlatTransform();
         }
         buildPins(info);
+        transitionEl.classList.remove("stepping");
         onRoomChange(roomId, info);
       };
 
@@ -540,51 +750,61 @@ window.BrovaRealTour = (function () {
       else audio?.footstep?.();
 
       transitionEl.classList.add("stepping");
-      setTimeout(() => {
+      transitionTimer = setTimeout(() => {
+        transitionTimer = null;
         run();
-        transitionEl.classList.remove("stepping");
-      }, 220);
+      }, 140);
     }
 
+    // DIRECT drag with finger or mouse ALWAYS spins/moves immediately!
     stageEl.addEventListener("pointerdown", (e) => {
       if (e.target.closest("button, a")) return;
       dragging = true;
-      sx = e.clientX; sy = e.clientY;
-      spx = panX; spy = panY;
-      syaw = yaw; spitch = pitch;
+      sx = e.clientX;
+      sy = e.clientY;
+      syaw = targetYaw;
+      spitch = targetPitch;
+      spx = panX;
+      spy = panY;
       stageEl.classList.add("is-dragging");
-      stageEl.setPointerCapture(e.pointerId);
+      try { stageEl.setPointerCapture(e.pointerId); } catch (_) {}
     });
     stageEl.addEventListener("pointermove", (e) => {
       if (!dragging) return;
       if (mode360) {
         const dx = e.clientX - sx;
         const dy = e.clientY - sy;
-        yaw = syaw - dx * 0.22;
-        pitch = Math.max(-42, Math.min(42, spitch + dy * 0.16));
+        targetYaw = syaw - dx * 0.28;
+        targetPitch = Math.max(-44, Math.min(44, spitch + dy * 0.18));
       } else {
+        if (targetZoom < 1.25) targetZoom = 1.38;
         const dx = ((e.clientX - sx) / window.innerWidth) * 100;
         const dy = ((e.clientY - sy) / window.innerHeight) * 100;
-        panX = spx + dx * 0.5;
-        panY = spy + dy * 0.35;
-        applyFlatTransform();
+        panX = spx + dx * 0.72;
+        panY = spy + dy * 0.65;
+        applyTransform();
       }
     });
-    stageEl.addEventListener("pointerup", (e) => {
+    function stopDrag(e) {
       dragging = false;
       stageEl.classList.remove("is-dragging");
-      try { stageEl.releasePointerCapture(e.pointerId); } catch (_) {}
-    });
+      if (e && typeof e.pointerId === "number") {
+        try { stageEl.releasePointerCapture(e.pointerId); } catch (_) {}
+      }
+    }
+    stageEl.addEventListener("pointerup", stopDrag);
+    stageEl.addEventListener("pointercancel", stopDrag);
+    window.addEventListener("pointerup", stopDrag);
 
+    // Mouse-wheel zoom toward clothes
     stageEl.addEventListener(
       "wheel",
       (e) => {
         e.preventDefault();
         if (mode360) {
-          fov = Math.max(42, Math.min(92, fov + (e.deltaY > 0 ? 4 : -4)));
+          targetFov = Math.max(26, Math.min(96, targetFov + (e.deltaY > 0 ? 5 : -5)));
         } else {
-          zoom = Math.max(1.06, Math.min(1.55, zoom + (e.deltaY < 0 ? 0.08 : -0.08)));
-          applyFlatTransform();
+          targetZoom = Math.max(1.0, Math.min(2.8, targetZoom + (e.deltaY < 0 ? 0.22 : -0.22)));
         }
       },
       { passive: false }
@@ -592,20 +812,24 @@ window.BrovaRealTour = (function () {
 
     function panStep(dx) {
       if (mode360) {
-        // Right button (dx < 0) turns camera right (+yaw), Left button (dx > 0) turns left (-yaw)
-        yaw += dx < 0 ? 28 : -28;
+        targetYaw += dx < 0 ? 32 : -32;
       } else {
-        panX += dx;
-        applyFlatTransform();
+        if (targetZoom < 1.25) targetZoom = 1.45;
+        panX += dx * 2.5;
+        applyTransform();
       }
     }
 
     function zoomStep(dz) {
-      if (mode360) fov = Math.max(42, Math.min(92, fov + (dz > 0 ? -8 : 8)));
-      else {
-        zoom = Math.max(1.06, Math.min(1.55, zoom + dz));
-        applyFlatTransform();
+      if (mode360) {
+        targetFov = Math.max(26, Math.min(96, targetFov + (dz > 0 ? -12 : 12)));
+      } else {
+        targetZoom = Math.max(1.0, Math.min(2.8, targetZoom + dz * 2.8));
       }
+    }
+
+    function setJoystick(jx, jy) {
+      joy = { x: jx, y: jy };
     }
 
     goToRoom("entrance", true);
@@ -614,7 +838,9 @@ window.BrovaRealTour = (function () {
       goToRoom,
       panStep,
       zoomStep,
-      refresh() { goToRoom(currentRoomId, true); },
+      setJoystick,
+      refresh() { goToRoom(currentRoomId, true, currentViewIdx); },
+      goToView(idx) { goToRoom(currentRoomId, false, idx); },
       getCurrentRoom: () => currentRoomId,
       ROOMS
     };

@@ -10,8 +10,8 @@
   const DATA = {
     settings: Object.assign(
       {
-        storeName: "بروفة",
-        storeSub: "REAL VIRTUAL BOUTIQUE",
+        storeName: "المذهل للملابس",
+        storeSub: "AL-MOZHEL FASHION",
         currency: "ج.م",
         accentColor: "#dab36c",
         shippingFee: 60,
@@ -35,6 +35,11 @@
       {},
       BASE_DATA.roomPhotos360 || {},
       (customOverride && customOverride.roomPhotos360) || {}
+    ),
+    roomViews: Object.assign(
+      {},
+      BASE_DATA.roomViews || {},
+      (customOverride && customOverride.roomViews) || {}
     ),
     products:
       customOverride && Array.isArray(customOverride.products)
@@ -206,6 +211,7 @@
       overlayEl: $("#tourOverlayLayer"),
       titleEl: $("#tourRoomTitle"),
       subEl: $("#tourRoomSubtitle"),
+      viewsBarEl: $("#roomViewsSwitcher"),
       transitionEl: $("#tourTransition"),
       getStoreData: () => DATA,
       audio: AUDIO,
@@ -222,6 +228,47 @@
     $("#panLeftBtn").addEventListener("click", () => tour.panStep(5.5, 0));
     $("#zoomInBtn").addEventListener("click", () => tour.zoomStep(0.1));
     $("#zoomOutBtn").addEventListener("click", () => tour.zoomStep(-0.1));
+
+    // Optional Floating Scroll/Pan Joystick ("دايرة التمرير")
+    const joyPad = $("#panoJoystick");
+    const joyKnob = $("#panoJoyKnob");
+    const joyToggle = $("#toggleJoyBtn");
+    if (joyToggle && joyPad) {
+      joyToggle.classList.add("active-joy");
+      joyToggle.addEventListener("click", () => {
+        const hidden = joyPad.classList.toggle("hidden");
+        joyToggle.classList.toggle("active-joy", !hidden);
+        if (hidden) tour.setJoystick(0, 0);
+      });
+
+      let joyDrag = false;
+      function moveJoy(cx, cy) {
+        const r = joyPad.getBoundingClientRect();
+        const midX = r.left + r.width / 2;
+        const midY = r.top + r.height / 2;
+        const maxR = r.width * 0.34;
+        const dx = Math.max(-maxR, Math.min(maxR, cx - midX));
+        const dy = Math.max(-maxR, Math.min(maxR, cy - midY));
+        joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+        tour.setJoystick(dx / maxR, dy / maxR);
+      }
+      function releaseJoy() {
+        joyDrag = false;
+        joyKnob.style.transform = "translate(0, 0)";
+        tour.setJoystick(0, 0);
+      }
+      joyPad.addEventListener("pointerdown", (e) => {
+        e.stopPropagation();
+        joyDrag = true;
+        joyPad.setPointerCapture(e.pointerId);
+        moveJoy(e.clientX, e.clientY);
+      });
+      joyPad.addEventListener("pointermove", (e) => {
+        if (joyDrag) moveJoy(e.clientX, e.clientY);
+      });
+      joyPad.addEventListener("pointerup", releaseJoy);
+      joyPad.addEventListener("pointercancel", releaseJoy);
+    }
   }
 
   // ==================== VIEW 2: CATALOG ====================

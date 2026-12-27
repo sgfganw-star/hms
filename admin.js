@@ -32,6 +32,7 @@
           departments: Object.assign(JSON.parse(JSON.stringify(DEFAULT_DATA.departments)), parsed.departments || {}),
           roomPhotos: Object.assign({}, DEFAULT_DATA.roomPhotos || {}, parsed.roomPhotos || {}),
           roomPhotos360: Object.assign({}, DEFAULT_DATA.roomPhotos360 || {}, parsed.roomPhotos360 || {}),
+          roomViews: Object.assign({}, DEFAULT_DATA.roomViews || {}, parsed.roomViews || {}),
           products: Array.isArray(parsed.products) ? parsed.products : DEFAULT_DATA.products
         };
       }
@@ -41,6 +42,7 @@
       departments: JSON.parse(JSON.stringify(DEFAULT_DATA.departments)),
       roomPhotos: JSON.parse(JSON.stringify(DEFAULT_DATA.roomPhotos || {})),
       roomPhotos360: JSON.parse(JSON.stringify(DEFAULT_DATA.roomPhotos360 || {})),
+      roomViews: JSON.parse(JSON.stringify(DEFAULT_DATA.roomViews || {})),
       products: JSON.parse(JSON.stringify(DEFAULT_DATA.products))
     };
   }
@@ -101,6 +103,14 @@
     grid.innerHTML = ROOM_META.map((rm) => {
       const src = (state.roomPhotos && state.roomPhotos[rm.id]) || rm.def;
       const is360 = Boolean(state.roomPhotos360 && state.roomPhotos360[rm.id]);
+      const extras = (state.roomViews && Array.isArray(state.roomViews[rm.id])) ? state.roomViews[rm.id] : [];
+      const extrasHTML = extras.map((v, i) => `
+        <div class="extra-view-row">
+          <img src="${v.image}" alt="${v.label || ""}" />
+          <input type="text" value="${v.label || `صورة ${i + 2}`}" data-ev-label="${rm.id}:${i}" placeholder="اسم المكان" />
+          <button type="button" class="btn btn-danger-outline" data-ev-del="${rm.id}:${i}" title="حذف">×</button>
+        </div>
+      `).join("");
       return `
         <div class="room-photo-card">
           <img src="${src}" alt="${rm.label}" />
@@ -110,9 +120,14 @@
             عرض بانوراما 360°
           </label>
           <label class="btn btn-outline file-label">
-            📷 استبدل بصورة محلك
+            📷 استبدل الصورة الرئيسية
             <input type="file" accept="image/*" hidden data-room-upload="${rm.id}" />
           </label>
+          <label class="btn btn-gold file-label">
+            ➕ أضف صورة / مكان إضافي (${extras.length})
+            <input type="file" accept="image/*" hidden data-room-add-view="${rm.id}" />
+          </label>
+          ${extrasHTML ? `<div class="extra-views-list">${extrasHTML}</div>` : ""}
         </div>
       `;
     }).join("");
@@ -123,6 +138,47 @@
         state.roomPhotos360[cb.dataset.room360] = cb.checked;
         persist();
         toast(cb.checked ? "تم تفعيل وضع 360° للقاعة" : "تم تحويل القاعة لصورة عادية");
+      });
+    });
+
+    grid.querySelectorAll("[data-room-add-view]").forEach((inp) => {
+      inp.addEventListener("change", async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const roomId = inp.dataset.roomAddView;
+        const dataUrl = await compressImage(file, 1280, true);
+        state.roomViews = state.roomViews || {};
+        state.roomViews[roomId] = state.roomViews[roomId] || [];
+        const num = state.roomViews[roomId].length + 2;
+        state.roomViews[roomId].push({ label: `المكان ${num}`, image: dataUrl, is360: true });
+        if (persist()) {
+          renderRoomPhotosGrid();
+          toast(`تمت إضافة «المكان ${num}» داخل القسم!`);
+        }
+      });
+    });
+
+    grid.querySelectorAll("[data-ev-label]").forEach((inp) => {
+      inp.addEventListener("input", () => {
+        const [roomId, idxStr] = inp.dataset.evLabel.split(":");
+        const idx = Number(idxStr);
+        if (state.roomViews?.[roomId]?.[idx]) {
+          state.roomViews[roomId][idx].label = inp.value;
+          persist();
+        }
+      });
+    });
+
+    grid.querySelectorAll("[data-ev-del]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const [roomId, idxStr] = btn.dataset.evDel.split(":");
+        const idx = Number(idxStr);
+        if (state.roomViews?.[roomId]) {
+          state.roomViews[roomId].splice(idx, 1);
+          persist();
+          renderRoomPhotosGrid();
+          toast("تم حذف الصورة الإضافية");
+        }
       });
     });
 
@@ -255,8 +311,8 @@
   $("#settingsForm").addEventListener("submit", (e) => {
     e.preventDefault();
     state.settings = Object.assign({}, state.settings, {
-      storeName: $("#setStoreName").value.trim() || "بروفة",
-      storeSub: $("#setStoreSub").value.trim() || "REAL VIRTUAL BOUTIQUE",
+      storeName: $("#setStoreName").value.trim() || "المذهل للملابس",
+      storeSub: $("#setStoreSub").value.trim() || "AL-MOZHEL FASHION",
       currency: $("#setCurrency").value.trim() || "ج.م",
       accentColor: $("#setAccent").value || "#dab36c",
       shippingFee: Number($("#setShippingFee").value || 0),
@@ -268,6 +324,8 @@
 
   $("#resetPhotosBtn").addEventListener("click", () => {
     state.roomPhotos = {};
+    state.roomPhotos360 = {};
+    state.roomViews = {};
     persist(); renderRoomPhotosGrid(); toast("رجعنا صور القاعات الافتراضية");
   });
 
@@ -362,6 +420,8 @@
           settings: Object.assign({}, DEFAULT_DATA.settings, parsed.settings || {}),
           departments: Object.assign(JSON.parse(JSON.stringify(DEFAULT_DATA.departments)), parsed.departments || {}),
           roomPhotos: parsed.roomPhotos || {},
+          roomPhotos360: parsed.roomPhotos360 || {},
+          roomViews: parsed.roomViews || {},
           products: parsed.products
         };
         persist(); fillSettingsForm(); renderRoomPhotosGrid(); renderDeptEditors(); renderProductsGrid();
@@ -377,6 +437,8 @@
       settings: JSON.parse(JSON.stringify(DEFAULT_DATA.settings)),
       departments: JSON.parse(JSON.stringify(DEFAULT_DATA.departments)),
       roomPhotos: {},
+      roomPhotos360: {},
+      roomViews: {},
       products: JSON.parse(JSON.stringify(DEFAULT_DATA.products))
     };
     fillSettingsForm(); renderRoomPhotosGrid(); renderDeptEditors(); renderProductsGrid(); toast("تم استرجاع القالب الافتراضي");

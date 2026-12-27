@@ -205,7 +205,7 @@ a { text-decoration: none; }
   object-fit: cover;
   object-position: center center;
   transform-origin: center center;
-  transition: transform 0.22s ease-out;
+  will-change: transform, filter;
   user-select: none;
   pointer-events: none;
 }
@@ -214,7 +214,7 @@ a { text-decoration: none; }
   position: absolute;
   inset: 0;
   transform-origin: center center;
-  transition: transform 0.22s ease-out;
+  will-change: transform;
   pointer-events: none;
 }
 
@@ -233,23 +233,90 @@ a { text-decoration: none; }
 .tour-transition.stepping { opacity: 1; }
 
 /* Current Room Badge */
-.tour-room-badge {
+/* Stacked Room Badge + Multi-Photo Switcher (never overlaps on any viewport!) */
+.tour-header-stack {
   position: fixed;
-  top: 76px;
-  right: 18px;
-  z-index: 32;
+  top: 74px;
+  right: 16px;
+  z-index: 33;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: min(460px, calc(100vw - 110px));
+  pointer-events: none;
+}
+.tour-room-badge {
   display: flex; align-items: center; gap: 10px;
-  padding: 9px 16px;
+  padding: 8px 14px;
   border-radius: 16px;
-  background: rgba(12, 14, 20, 0.72);
+  background: rgba(12, 14, 20, 0.78);
   backdrop-filter: blur(14px);
   border: 1px solid rgba(255, 255, 255, 0.16);
-  pointer-events: none;
+  pointer-events: auto;
+}
+.mode-360-btn {
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(244, 215, 153, 0.45);
+  color: var(--gold-bright);
+  white-space: nowrap;
+  transition: 0.18s ease;
+}
+.mode-360-btn:hover,
+.mode-360-btn.is-360 {
+  background: linear-gradient(135deg, #fff1ca, #dab36c);
+  color: #16120b;
+  border-color: transparent;
 }
 .live-dot {
   width: 10px; height: 10px; border-radius: 50%;
   background: #4ade80;
   box-shadow: 0 0 12px #4ade80;
+}
+.room-views-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  pointer-events: auto;
+}
+.view-spot-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px 5px 6px;
+  border-radius: 999px;
+  background: rgba(12, 14, 20, 0.78);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: var(--text-main);
+  font-size: 0.76rem;
+  font-weight: 700;
+  transition: 0.18s ease;
+}
+.view-spot-btn:hover { border-color: var(--gold-bright); }
+.view-spot-btn.active {
+  background: linear-gradient(135deg, #fff1ca, #dab36c);
+  color: #16120b;
+  border-color: transparent;
+  box-shadow: 0 8px 20px rgba(218, 179, 108, 0.36);
+}
+.spot-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+.view-spot-btn.active .spot-num {
+  background: #16120b;
+  color: #f4d799;
 }
 .tour-room-badge strong { display: block; font-size: 0.92rem; font-weight: 800; }
 .tour-room-badge small { display: block; font-size: 0.72rem; color: var(--text-muted); }
@@ -300,6 +367,47 @@ a { text-decoration: none; }
   font-size: 1.2rem; font-weight: 800;
 }
 .easy-zoom-pill button:hover { background: var(--gold); color: #161411; }
+#toggleJoyBtn.active-joy { background: var(--gold); color: #161411; }
+
+/* Optional Smooth Pan Joystick ("دايرة التمرير") */
+.pano-joystick {
+  position: fixed;
+  bottom: 82px;
+  left: 20px;
+  z-index: 37;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: rgba(14, 16, 22, 0.56);
+  backdrop-filter: blur(10px);
+  border: 2px solid rgba(244, 215, 153, 0.45);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.46);
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+.pano-joystick:active { cursor: grabbing; border-color: var(--gold-bright); }
+.pano-joy-knob {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff1ca, #dab36c 65%, #a87b33);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  transition: transform 0.08s ease-out;
+}
+.joy-arrow {
+  position: absolute;
+  font-size: 0.58rem;
+  color: rgba(244, 215, 153, 0.72);
+  pointer-events: none;
+}
+.joy-arrow.up { top: 5px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 0.56rem; font-weight: 800; }
+.joy-arrow.down { bottom: 5px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 0.56rem; font-weight: 800; }
+.joy-arrow.left { left: 7px; top: 50%; transform: translateY(-50%); }
+.joy-arrow.right { right: 7px; top: 50%; transform: translateY(-50%); }
 
 /* Street-View / Matterport Floor Arrow Pins */
 .tour-nav-pin {
@@ -415,9 +523,9 @@ a { text-decoration: none; }
 }
 .tour-rooms-strip::-webkit-scrollbar { display: none; }
 .tour-rooms-strip button {
-  padding: 8px 14px;
+  padding: 6px 11px;
   border-radius: 999px;
-  font-size: 0.82rem; font-weight: 700;
+  font-size: 0.77rem; font-weight: 700;
   color: var(--text-muted);
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid transparent;
@@ -440,10 +548,10 @@ a { text-decoration: none; }
   white-space: nowrap;
   box-shadow: 0 8px 20px rgba(218, 179, 108, 0.35);
 }
-.mirror-mini-icon {
-  width: 11px; height: 15px;
-  border: 2px solid #17120b;
-  border-radius: 6px;
+.dock-brova-svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
 }
 
 /* ==================== VIEW 2: QUICK CATALOG ==================== */
@@ -645,12 +753,12 @@ input[type="range"] { width: 100%; accent-color: var(--gold); }
 
 /* ==================== MODALS & BAG ==================== */
 .modal-backdrop { position: fixed; inset: 0; z-index: 90; background: rgba(8,9,13,0.78); backdrop-filter: blur(10px); display: grid; place-items: center; padding: 20px; }
-.modal-card { position: relative; width: min(760px, 100%); max-height: 92vh; overflow-y: auto; border-radius: 26px; background: #1a1c24; border: 1px solid rgba(255,255,255,0.16); padding: 24px; box-shadow: var(--shadow-deep); }
+.modal-card { position: relative; width: min(760px, 100%); max-height: 92vh; overflow-y: auto; border-radius: 26px; background: #1a1c24; border: 1px solid rgba(255,255,255,0.16); padding: 18px 22px; box-shadow: var(--shadow-deep); }
 .modal-wide { width: min(860px, 100%); } .modal-camera { width: min(520px, 100%); text-align: center; }
 .modal-close { position: absolute; top: 14px; left: 14px; z-index: 30; width: 36px; height: 36px; border-radius: 50%; background: rgba(20,22,30,0.94); border: 1px solid rgba(255,255,255,0.28); color: #fff; font-size: 1.35rem; line-height: 1; }
 .modal-close:hover { background: var(--gold); color: #161411; }
 .modal-grid { display: grid; grid-template-columns: 1fr 1.15fr; gap: 24px; align-items: center; }
-.modal-visual { border-radius: 20px; background: radial-gradient(circle at 50% 35%, #2f333f, #181920); border: 1px solid rgba(255,255,255,0.09); padding: 20px 20px 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-height: 330px; perspective: 900px; }
+.modal-visual { border-radius: 20px; background: radial-gradient(circle at 50% 35%, #2f333f, #181920); border: 1px solid rgba(255,255,255,0.09); padding: 14px 16px 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 290px; perspective: 900px; }
 .modal-flip-stage { cursor: pointer; display: grid; place-items: center; transform-style: preserve-3d; transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
 .modal-flip-stage.is-flipping { transform: rotateY(90deg) scale(0.95); }
 .view-side-toggle { display: inline-flex; align-items: center; gap: 5px; padding: 4px; border-radius: 999px; background: rgba(12,14,20,0.72); border: 1px solid rgba(255,255,255,0.14); }
@@ -718,7 +826,7 @@ input[type="range"] { width: 100%; accent-color: var(--gold); }
   .hud-header { border-radius: 18px; flex-wrap: wrap; padding: 8px 10px; }
   .room-tabs { order: 3; width: 100%; overflow-x: auto; }
   .brova-cta-text small { display: none; }
-  .tour-room-badge { top: 126px; right: 12px; }
+  .tour-header-stack { top: 124px; right: 12px; }
   .easy-zoom-pill { top: 126px; left: 12px; }
   .easy-pan-btn { width: 44px; height: 64px; font-size: 1.9rem; }
   .tour-bottom-dock { flex-direction: column; border-radius: 18px; width: calc(100vw - 20px); }

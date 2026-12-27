@@ -333,6 +333,11 @@ input[type="color"] {
 }
 .room-photo-card strong { font-size: 0.82rem; }
 .room-photo-card .btn { padding: 6px 8px; font-size: 0.74rem; }
+.extra-views-list { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; border-top: 1px solid var(--border); padding-top: 6px; }
+.extra-view-row { display: grid; grid-template-columns: 38px 1fr 28px; gap: 6px; align-items: center; }
+.extra-view-row img { width: 38px; height: 32px; border-radius: 6px; object-fit: cover; }
+.extra-view-row input { padding: 4px 7px; font-size: 0.72rem; }
+.extra-view-row button { padding: 4px 0; font-size: 0.85rem; }
 
 .admin-toast {
   position: fixed;
